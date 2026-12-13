@@ -138,14 +138,15 @@ A keyword argument's name in a call is not on the list because Python does not m
 ## Where the work happens
 
 ```
-pygim.traits                 compose, gim_type, gimmick, traits_of,
+pygim.traits                 compose, traits_of,
   (Python: routing only)     quantified_value_object, the quantity traits
+                             (gim_type and gimmick are pygim's own names, `from pygim import
+                             gimmick`, made by gimmick: docs/design/gimmick.md on core/gimmick)
         │
 bindings.cpp                 registers, nothing else
         │
 adapter (pybind11)           CodeBuilder: the rewrite through code.replace(); compose(): the member-kind pack;
-                             the __class__ cell; gim_type as a heap type whose base is
-                             type, built the way pybind11 builds its own metaclass;
+                             the __class__ cell; `<<` on gim_type, which gimmick makes;
                              provenance in a RegistryCore
         │
 core (pybind-free,           utils/python_names.h, a base header: Python's naming rules —
@@ -251,6 +252,7 @@ name truthfully. No test pins a wrong-answer case; it is left as the open choice
 | | Decision | Rejected, and why |
 |---|---|---|
 | Who takes a trait | Any class takes a trait: `compose()` is the operation. `gim_type` and `gimmick`, in C++, give the classes that choose them built-in support: `<<`, ownership transfer when a function is assigned to the class, a record from the moment the class is made | only `gim_type` classes taking traits: a class has one metaclass, so an `Enum`, an ABC or a pybind11 class could never take one (measured: "metaclass conflict" for `Enum` and for `ABC`), and `dataclass(slots=True)` runs a metaclass's `__new__` twice (measured) |
+| Where `<<` works | on the class itself, `Report << Data`, for every gimmick class; on an object, `obj.__gim__ << trait` composes into the object's class, so every object of that class has it (Debith, 2026-12-13, taking the recommendation, after "We must not require extra effort from user to use traits") | `<<` only through the accessor, `Report.__gim__ << Data`: one more step at every use; composing into the one object: it has no namespace of its own for methods, and giving it a class of its own would change `type(obj)` |
 | The quantity traits | the quantity traits are C++ callables, composed as methods | Python trait classes: pygim's behaviour lives in C++ (the definition of done) |
 | A name taken twice | a name the target's own namespace holds, or two traits of one call both define, is refused; `override=True` replaces, the later trait winning — the registry's rule for a duplicate key | replacing silently: a composed member would hide the class's own without a word |
 | `super()` in a trait | the `__class__` cell is rebound to the target, so a zero-argument `super()` resolves there | refusing traits that use `super()`: rebinding works (measured: `"trait+base"` after, `TypeError` before) and keeps a trait ordinary code |
@@ -387,7 +389,8 @@ What changes, each from a measurement or a rule:
 1. core: mangling (built, proven), the override policy and requirements, with their proofs.
 2. adapter: `CodeBuilder` (built); `compose()` and `traits_of()` (built): functions, properties,
    classmethods and staticmethods, the `__class__` cell, refusal before any write, the record.
-3. `gim_type` and `gimmick` in C++, with `<<`.
+3. `<<` on `gim_type`, which gimmick makes (`from pygim import gim_type`), and on the accessor,
+   `obj.__gim__ << trait`, into the object's class.
 4. The quantity traits and `quantified_value_object`; the notes' `Money` rewritten on them as the
    first user, and an example under `docs/examples/traits/`.
 5. Unit tests through public names, the stub, the changelog.
