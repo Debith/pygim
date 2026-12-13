@@ -12,6 +12,7 @@
 #include <utility>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "../../utils/adapter_utils.h"
 
@@ -67,7 +68,7 @@ inline std::string caller() {
 /// is not stored as the attribute name. A key that is not a str is refused: a name must be one.
 inline std::pair<std::string, py::object> attribute_name(const py::handle& key) {
     if (!PyUnicode_Check(key.ptr()))
-        throw py::type_error(std::format("a trait member's name must be a str, not {}", type_name(key)));
+        pygim::errors::raise(&pygim::errors::table::argument_error, std::format("a trait member's name must be a str, not {}", type_name(key)));
     Py_ssize_t size = 0;
     const char* data = PyUnicode_AsUTF8AndSize(key.ptr(), &size);  // raises on a lone surrogate (not UTF-8)
     if (data == nullptr) throw py::error_already_set();

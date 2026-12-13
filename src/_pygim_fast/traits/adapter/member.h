@@ -9,6 +9,7 @@
 #include <variant>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "../../utils/python_names.h"
 #include "introspection.h"
@@ -132,7 +133,7 @@ inline std::optional<PlannedMember> TraitMove::planned(const py::handle& key, co
     const auto member = Member::of(py::reinterpret_borrow<py::object>(value));
     if (!member) {
         if (python_names::is_dunder(name)) return std::nullopt;  // the trait class's own machinery
-        throw py::type_error(std::format(
+        pygim::errors::raise(&pygim::errors::table::argument_error, std::format(
             "{}.{} is {}; a trait composes functions, properties, classmethods and staticmethods",
             qualname(), name, type_name(value)));
     }

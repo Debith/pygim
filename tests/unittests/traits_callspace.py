@@ -253,8 +253,10 @@ def refusal_case(arguments, builder=CodeBuilder):
     code = wrong_value(wrong) if position == "code" else compiled_method("attribute", "__x", "Trait")
     source = wrong_value(wrong) if position == "source" else make_class("Trait")
     target = wrong_value(wrong) if position == "target" else make_class("Target")
-    # The stub's contract: a code object, and classes; reown()'s conversion message is pybind11's, not ours.
-    want = {"raises": "TypeError", "message": REFUSAL_MESSAGES[wrong] if position == "code" else None}
+    # The stub's contract: a code object, and classes. CodeBuilder refuses a wrong code with pygim's ArgumentError;
+    # reown()'s refusal is pybind11's own conversion TypeError, message and all.
+    want = ({"raises": "ArgumentError", "message": REFUSAL_MESSAGES[wrong]} if position == "code"
+            else {"raises": "TypeError", "message": None})
     try:
         builder(code).reown(source, target).build()
         outcome = {"raises": None, "message": None}
@@ -397,16 +399,16 @@ def expected_compose(arguments, own):
     for position, spec in enumerate(_trait_specs(arguments)):
         trait = f"{GENERATED}.{TRAIT_CLASS_NAMES[position]}"
         if spec == "not a class":
-            return {"raises": "TypeError", "message": "compose takes classes as traits, not function"}, {}
+            return {"raises": "ArgumentError", "message": "compose takes classes as traits, not function"}, {}
         kind, _, name = spec
         if kind == "constant":
-            return {"raises": "TypeError", "message": f"{TRAIT_CLASS_NAMES[position]}.{name} is int; a trait composes "
+            return {"raises": "ArgumentError", "message": f"{TRAIT_CLASS_NAMES[position]}.{name} is int; a trait composes "
                                                        "functions, properties, classmethods and staticmethods"}, {}
         if name in seen and not arguments["override"]:
-            return {"raises": "ValueError", "message": f"{seen[name][0]} and {trait} both define {name} "
+            return {"raises": "DuplicateKeyError", "message": f"{seen[name][0]} and {trait} both define {name} "
                                                         "(pass override=True to let the later win)"}, {}
         if name not in seen and name in own and not arguments["override"]:
-            return {"raises": "ValueError", "message": f"{target_name} already has {name}; {trait} would replace it "
+            return {"raises": "DuplicateKeyError", "message": f"{target_name} already has {name}; {trait} would replace it "
                                                         "(pass override=True)"}, {}
         seen.pop(name, None)  # a later trait's member replaces an earlier one, in place and in order
         seen[name] = (trait, position, spec)

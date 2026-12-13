@@ -143,7 +143,7 @@ def expected(target_kind, name, override):
     # A plain class always owns these type slots in its own dict (so composing one is "already has"):
     owned |= {"__doc__", "__module__", "__dict__", "__weakref__"}
     if name in owned and not override:
-        return "ValueError", None             # the target already has it
+        return "DuplicateKeyError", None      # the target already has it
     forbidden = _settable(name)               # Python itself refuses some slots whatever compose does
     if forbidden is not None:
         return forbidden, None

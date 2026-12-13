@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "introspection.h"
 #include "record.h"
@@ -99,7 +100,7 @@ public:
 
     void admit(PlannedMember member) {
         if (const auto clash = clash_of(member); clash && !m_override)
-            throw py::value_error(clash->message());
+            pygim::errors::raise(&pygim::errors::table::duplicate_key_error, clash->message());
         replace_or_append(std::move(member));
     }
 

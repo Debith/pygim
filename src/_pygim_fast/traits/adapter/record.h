@@ -9,6 +9,7 @@
 #include <utility>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "../../utils/aliases.h"
 #include "../../wiring/registry/core.h"
@@ -70,10 +71,10 @@ public:
         m_core.upsert_value(name, Composed{std::move(provenance), std::move(member)});
     }
 
-    /// The provenance of `name`; KeyError when nothing was composed under it.
+    /// The provenance of `name`; MissingKeyError, a KeyError, when nothing was composed under it.
     [[nodiscard]] Provenance at(const std::string& name) const {
         const auto* found = m_core.try_get_const(name);
-        if (found == nullptr) throw py::key_error(name);
+        if (found == nullptr) pygim::errors::raise(&pygim::errors::table::missing_key_error, name);
         return found->provenance;
     }
 

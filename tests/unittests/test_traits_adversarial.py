@@ -12,6 +12,7 @@ import pytest
 
 import callspace
 import traits_adversarial
+from pygim.errors import DuplicateKeyError
 from pygim.traits import compose, traits_of
 from traits_adversarial import ADVERSARIAL, make_target, make_trait, run_case, runs
 
@@ -120,7 +121,7 @@ class TestIdentityAndAliasing:
         b = type("Trait", (), {"m": _m("b")})  # same __name__/__qualname__, different class
         a.__qualname__ = b.__qualname__ = "Trait"
         target = type("Target", (), {})
-        with pytest.raises(ValueError, match="both define m"):
+        with pytest.raises(DuplicateKeyError, match="both define m"):
             compose(target, a, b)
         assert "m" not in vars(target)
 
@@ -129,7 +130,7 @@ class TestIdentityAndAliasing:
         shared = _m("shared")
         a = type("A", (), {"m": shared})
         b = type("B", (), {"m": shared})
-        with pytest.raises(ValueError, match="both define m"):
+        with pytest.raises(DuplicateKeyError, match="both define m"):
             compose(type("Target", (), {}), a, b)
 
     def test_an_inherited_name_is_not_an_owned_name(self):

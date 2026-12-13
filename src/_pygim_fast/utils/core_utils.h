@@ -1,5 +1,6 @@
 // utils/core_utils.h — base utilities: joining text, data and time units, rates. A base header:
-// it depends on the standard library only, so any header may include it. Everything that can be is
+// it depends on the standard library and pygim's core errors (errors/core.h) only, so any header
+// may include it. Everything that can be is
 // constexpr and proven in tests/static/core_utils_proofs.cpp; text formatting stays at run time,
 // because std::format is not constexpr, and the numbers it formats are computed by constexpr
 // functions (scale_down, bytes_per_second). Python's naming rules (is_dunder and its family) live
@@ -27,6 +28,7 @@
 #include <string>
 #include <vector>
 
+#include "../errors/core.h"
 #include "aliases.h"
 
 /// `strings` joined with ", ", sorted first when `sorted`. Cost: one sort when asked, one allocation.
@@ -110,7 +112,7 @@ static_assert(whole_power(1024.0, 2) == 1048576.0);   // a mebibyte in bytes
     if (unit == "pbit" || unit == "pbits" || unit == "petabit" || unit == "petabits") {
         return quantity * whole_power(kStep, 5) / 8.0;
     }
-    throw std::invalid_argument("Unsupported data unit: " + unit_raw);
+    throw pygim::errors::option_error(unit_raw, {"b", "kb", "mb", "gb", "tb", "pb", "kbit", "mbit", "gbit", "tbit", "pbit"});
 }
 static_assert(to_bytes(1.0, "KiB") == 1024.0);
 
@@ -136,7 +138,7 @@ static_assert(to_bytes(1.0, "KiB") == 1024.0);
     if (unit == "h" || unit == "hr" || unit == "hrs" || unit == "hour" || unit == "hours") {
         return duration * 3'600.0;
     }
-    throw std::invalid_argument("Unsupported duration unit: " + unit_raw);
+    throw pygim::errors::option_error(unit_raw, {"ns", "us", "ms", "s", "min", "h"});
 }
 static_assert(to_seconds(1500.0, "ms") == 1.5);
 
@@ -186,7 +188,7 @@ template <std::size_t N>
                                                 double duration,
                                                 const std::string& duration_unit) {
     if (duration <= 0.0) {
-        throw std::invalid_argument("duration must be positive");
+        throw pygim::errors::invalid_value("duration must be positive");
     }
     return to_bytes(quantity, quantity_unit) / to_seconds(duration, duration_unit);
 }

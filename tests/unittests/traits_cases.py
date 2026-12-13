@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 import callspace
+from pygim.errors import ArgumentError, DuplicateKeyError
 import python_names_callspace
 import traits_adversarial
 import traits_callspace
@@ -405,7 +406,7 @@ CODE_BUILDER = Table(
          ("_Second__x",),          "Second.others_private",  ABSENT,                ABSENT,
          ("_First__x",),           "other_class_private_chained"),
         ("return 1",               R("Trait"),      R("Target"),     ABSENT,          ABSENT,       # invalid
-         Raises(TypeError, "CodeBuilder takes a code object, not str"), ABSENT, ABSENT, ABSENT,
+         Raises(ArgumentError, "CodeBuilder takes a code object, not str"), ABSENT, ABSENT, ABSENT,
          ABSENT,                   "code_not_code"),
         (R("Trait.plain"),         "Trait",         R("Target"),     ABSENT,          ABSENT,
          Raises(TypeError),        ABSENT,                   ABSENT,                ABSENT,
@@ -447,18 +448,18 @@ COMPOSE = Table(
         (Fresh("Person"),              R("Machinery"),     ABSENT,     False,
          TARGET,                                                                (),               (),                 "trait_only_machinery"),
         (Fresh("Person"),              R("WithConstant"),  ABSENT,     False,
-         Raises(TypeError, f"WithConstant.factor is int; {_TRAIT_KINDS}"),      (),               (),                 "trait_with_a_constant"),
+         Raises(ArgumentError, f"WithConstant.factor is int; {_TRAIT_KINDS}"),      (),               (),                 "trait_with_a_constant"),
         (Fresh("Person"),              R("not_a_trait"),   ABSENT,     False,
-         Raises(TypeError, "compose takes classes as traits, not function"),    (),               (),                 "trait_not_a_class"),
+         Raises(ArgumentError, "compose takes classes as traits, not function"),    (),               (),                 "trait_not_a_class"),
         (Fresh("Person"),              ABSENT,             ABSENT,     False,
          TARGET,                                                                (),               (),                 "no_traits"),
         (Fresh("Person with shout"),   R("Greeter"),       ABSENT,     False,                      # vary the target
-         Raises(ValueError, f"Person already has shout; {M}.Greeter would replace it (pass override=True)"),
+         Raises(DuplicateKeyError, f"Person already has shout; {M}.Greeter would replace it (pass override=True)"),
                                                                                 (),               (),                 "target_has_the_name"),
         (Fresh("Person with shout"),   R("Greeter"),       ABSENT,     True,                       # vary override
          TARGET,                                                                GREETER_MEMBERS,  GREETER_MEMBERS,    "target_has_the_name_override"),
         (Fresh("Person"),              R("Greeter"),       R("Loud"),  False,                      # vary traits[1]
-         Raises(ValueError, f"{M}.Greeter and {M}.Loud both define shout (pass override=True to let the later win)"),
+         Raises(DuplicateKeyError, f"{M}.Greeter and {M}.Loud both define shout (pass override=True to let the later win)"),
                                                                                 (),               (),                 "two_traits_one_name"),
         (Fresh("Person"),              R("Greeter"),       R("Loud"),  True,                       # vary override
          TARGET,                                                                GREETER_MEMBERS,  GREETER_MEMBERS,    "two_traits_one_name_override"),

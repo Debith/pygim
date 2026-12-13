@@ -9,6 +9,7 @@
 #include <utility>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "introspection.h"
 
@@ -65,14 +66,14 @@ private:
         const py::tuple freevars = py::getattr(m_code, interned<"co_freevars">());
         if (closure.is_none()) {
             if (!freevars.empty())
-                throw py::value_error(std::format("{} needs a closure of {} cells and has none",
-                                                  original_qualname(), freevars.size()));
+                pygim::errors::raise(&pygim::errors::table::invalid_value_error, std::format("{} needs a closure of {} cells and has none",
+                                                                                   original_qualname(), freevars.size()));
             return;
         }
         const py::tuple cells = closure;
         if (cells.size() != freevars.size())
-            throw py::value_error(std::format("{} has {} closure cells for {} free variables",
-                                              original_qualname(), cells.size(), freevars.size()));
+            pygim::errors::raise(&pygim::errors::table::invalid_value_error, std::format("{} has {} closure cells for {} free variables",
+                                                                               original_qualname(), cells.size(), freevars.size()));
         py::tuple rebound(cells.size());
         for (std::size_t i = 0; i < cells.size(); ++i)
             rebound[i] = m_class && text(freevars[i]) == "__class__" ? class_cell() : py::object(cells[i]);

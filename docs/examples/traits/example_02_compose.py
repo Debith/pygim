@@ -14,6 +14,7 @@ This example demonstrates:
 - the record of where each composed member came from
 """
 
+from pygim.errors import DuplicateKeyError
 from pygim.traits import compose, traits_of
 
 
@@ -82,7 +83,7 @@ class Louder:
 
 try:
     compose(Person, Louder)
-except ValueError as error:
+except DuplicateKeyError as error:
     assert "already has greeting" in str(error)
 else:
     raise AssertionError("expected the conflict to be refused")

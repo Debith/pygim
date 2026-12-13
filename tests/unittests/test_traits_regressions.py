@@ -8,6 +8,7 @@ that were seen. A case that crashed the process runs in a bounded child (bounded
 import pytest
 
 import bounded_child
+from pygim.errors import DuplicateKeyError
 from pygim.traits import CodeBuilder, compose, traits_of
 
 
@@ -209,7 +210,7 @@ class TestAClassNamespaceIsReadOneWay:
                 return "own"
 
         own = self._real(Person)["greet"]
-        with pytest.raises(ValueError, match="Person already has greet"):
+        with pytest.raises(DuplicateKeyError, match="Person already has greet"):
             compose(Person, type("Trait", (), {"greet": _function("trait")}))
         assert self._real(Person)["greet"] is own
 

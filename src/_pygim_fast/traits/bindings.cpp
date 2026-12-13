@@ -5,6 +5,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include "../errors/adapter.h"
 
 #include "adapter/code_builder.h"
 #include "adapter/compose.h"
@@ -12,6 +13,7 @@
 namespace py = pybind11;
 
 PYBIND11_MODULE(traits, m) {
+    pygim::errors::load();
     m.doc() = "Traits: behaviour written once and composed into classes.";
 
     using pygim::traits::CodeBuilder;

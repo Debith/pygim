@@ -3,6 +3,7 @@ import types
 import pytest
 
 from pygim.each import each
+from pygim.errors import UnrecognizedTypeError
 
 
 class Dummy:
@@ -192,7 +193,7 @@ def test_the_descriptor_refuses_a_generator():
     rather than drained. Only the descriptor's own __get__ can be handed one: no class makes its
     instances generators."""
     Fleet = _a_fleet()
-    with pytest.raises(TypeError, match="^`each` cannot be used on generator instances$"):
+    with pytest.raises(UnrecognizedTypeError, match=r"^each: Expected an iterable that is not a generator, got `.* \[generator\]`$"):
         vars(Fleet)["each"].__get__((item for item in [Dummy(1)]), Fleet)
 
 
@@ -212,7 +213,7 @@ def test_the_descriptor_refuses_what_isinstance_calls_a_generator():
     inspect.isgenerator gives it), and that believes an object's __class__."""
     Fleet = _a_fleet()
     assert isinstance(_SaysItIsAGenerator(), types.GeneratorType)
-    with pytest.raises(TypeError, match="^`each` cannot be used on generator instances$"):
+    with pytest.raises(UnrecognizedTypeError, match=r"^each: Expected an iterable that is not a generator, got `.* \[_SaysItIsAGenerator\]`$"):
         vars(Fleet)["each"].__get__(_SaysItIsAGenerator(), Fleet)
 
 

@@ -532,12 +532,12 @@ The first row is the shared baseline. Each later row changes one input from that
 
 | position | wrong | expected pygim.traits.CodeBuilder: refusals |
 | --- | --- | --- |
-| `'code'` | `'text'` | `raises TypeError: CodeBuilder takes a code object, not str` |
+| `'code'` | `'text'` | `raises ArgumentError: CodeBuilder takes a code object, not str` |
 | **`'source'`** | `'text'` | `raises TypeError` |
 | **`'target'`** | `'text'` | `raises TypeError` |
-| `'code'` | **`'function'`** | `raises TypeError: CodeBuilder takes a code object, not function` |
-| `'code'` | **`'none'`** | `raises TypeError: CodeBuilder takes a code object, not NoneType` |
-| `'code'` | **`'instance'`** | `raises TypeError: CodeBuilder takes a code object, not Target` |
+| `'code'` | **`'function'`** | `raises ArgumentError: CodeBuilder takes a code object, not function` |
+| `'code'` | **`'none'`** | `raises ArgumentError: CodeBuilder takes a code object, not NoneType` |
+| `'code'` | **`'instance'`** | `raises ArgumentError: CodeBuilder takes a code object, not Target` |
 
 ### pygim.traits.compose: one trait
 
@@ -557,7 +557,7 @@ The first row is the shared baseline. Each later row changes one input from that
 | --- | --- | --- | --- |
 | `'plain'` | `('function', 'private', 'greet')` | `False` | `writes greet; record greet ← TraitA; greet → 'TraitA:ann' (Person.greet)` |
 | **`'with a base'`** | `('function', 'private', 'greet')` | `False` | `writes greet; record greet ← TraitA; greet → 'TraitA:ann' (Child.greet)` |
-| **`'with greet'`** | `('function', 'private', 'greet')` | `False` | `raises ValueError: Person already has greet; traits_callspace.generated.TraitA would replace it (pass override=True)` |
+| **`'with greet'`** | `('function', 'private', 'greet')` | `False` | `raises DuplicateKeyError: Person already has greet; traits_callspace.generated.TraitA would replace it (pass override=True)` |
 | **`'frozen slots dataclass'`** | `('function', 'private', 'greet')` | `False` | `writes greet; record greet ← TraitA; greet → raises AttributeError (Point.greet)` |
 | **`'enum'`** | `('function', 'private', 'greet')` | `False` | `writes greet; record greet ← TraitA; greet → raises AttributeError (Colour.greet)` |
 | **`'not a class'`** | `('function', 'private', 'greet')` | `False` | `raises TypeError` |
@@ -575,9 +575,9 @@ The first row is the shared baseline. Each later row changes one input from that
 | `'plain'` | **`('classmethod', 'private', 'hello')`** | `False` | `writes hello; record hello ← TraitA; hello → 'TraitA:person' (Person.hello)` |
 | `'plain'` | **`('staticmethod', 'plain', 'greet')`** | `False` | `writes greet; record greet ← TraitA; greet → 'TraitA' (Person.greet)` |
 | `'plain'` | **`('staticmethod', 'plain', 'hello')`** | `False` | `writes hello; record hello ← TraitA; hello → 'TraitA' (Person.hello)` |
-| `'plain'` | **`('constant', 'plain', 'greet')`** | `False` | `raises TypeError: TraitA.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | **`('constant', 'plain', 'hello')`** | `False` | `raises TypeError: TraitA.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | **`'not a class'`** | `False` | `raises TypeError: compose takes classes as traits, not function` |
+| `'plain'` | **`('constant', 'plain', 'greet')`** | `False` | `raises ArgumentError: TraitA.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | **`('constant', 'plain', 'hello')`** | `False` | `raises ArgumentError: TraitA.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | **`'not a class'`** | `False` | `raises ArgumentError: compose takes classes as traits, not function` |
 | `'plain'` | `('function', 'private', 'greet')` | **`True`** | `writes greet; record greet ← TraitA; greet → 'TraitA:ann' (Person.greet)` |
 
 ### pygim.traits.compose: two traits
@@ -601,22 +601,22 @@ The first row is the shared baseline. Each later row changes one input from that
 | --- | --- | --- | --- | --- |
 | `'plain'` | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → 'TraitA:ann' (Person.greet); hello → 'TraitB:ann' (Person.hello)` |
 | **`'with a base'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → 'TraitA:ann' (Child.greet); hello → 'TraitB:ann' (Child.hello)` |
-| **`'with greet'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `raises ValueError: Person already has greet; traits_callspace.generated.TraitA would replace it (pass override=True)` |
+| **`'with greet'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `raises DuplicateKeyError: Person already has greet; traits_callspace.generated.TraitA would replace it (pass override=True)` |
 | **`'frozen slots dataclass'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → raises AttributeError (Point.greet); hello → raises AttributeError (Point.hello)` |
 | **`'enum'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → raises AttributeError (Colour.greet); hello → raises AttributeError (Colour.hello)` |
 | **`'not a class'`** | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | `False` | `raises TypeError` |
-| `'plain'` | **`('function', 'private', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises ValueError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define hello (pass override=True to let the later win)` |
+| `'plain'` | **`('function', 'private', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises DuplicateKeyError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define hello (pass override=True to let the later win)` |
 | `'plain'` | **`('property', 'private', 'greet')`** | `('function', 'private', 'hello')` | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → 'TraitA:ann' (Person.greet); hello → 'TraitB:ann' (Person.hello)` |
-| `'plain'` | **`('property', 'private', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises ValueError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define hello (pass override=True to let the later win)` |
-| `'plain'` | **`('constant', 'plain', 'greet')`** | `('function', 'private', 'hello')` | `False` | `raises TypeError: TraitA.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | **`('constant', 'plain', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises TypeError: TraitA.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | **`'not a class'`** | `('function', 'private', 'hello')` | `False` | `raises TypeError: compose takes classes as traits, not function` |
-| `'plain'` | `('function', 'private', 'greet')` | **`('function', 'private', 'greet')`** | `False` | `raises ValueError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define greet (pass override=True to let the later win)` |
-| `'plain'` | `('function', 'private', 'greet')` | **`('property', 'private', 'greet')`** | `False` | `raises ValueError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define greet (pass override=True to let the later win)` |
+| `'plain'` | **`('property', 'private', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises DuplicateKeyError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define hello (pass override=True to let the later win)` |
+| `'plain'` | **`('constant', 'plain', 'greet')`** | `('function', 'private', 'hello')` | `False` | `raises ArgumentError: TraitA.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | **`('constant', 'plain', 'hello')`** | `('function', 'private', 'hello')` | `False` | `raises ArgumentError: TraitA.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | **`'not a class'`** | `('function', 'private', 'hello')` | `False` | `raises ArgumentError: compose takes classes as traits, not function` |
+| `'plain'` | `('function', 'private', 'greet')` | **`('function', 'private', 'greet')`** | `False` | `raises DuplicateKeyError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define greet (pass override=True to let the later win)` |
+| `'plain'` | `('function', 'private', 'greet')` | **`('property', 'private', 'greet')`** | `False` | `raises DuplicateKeyError: traits_callspace.generated.TraitA and traits_callspace.generated.TraitB both define greet (pass override=True to let the later win)` |
 | `'plain'` | `('function', 'private', 'greet')` | **`('property', 'private', 'hello')`** | `False` | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → 'TraitA:ann' (Person.greet); hello → 'TraitB:ann' (Person.hello)` |
-| `'plain'` | `('function', 'private', 'greet')` | **`('constant', 'plain', 'greet')`** | `False` | `raises TypeError: TraitB.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | `('function', 'private', 'greet')` | **`('constant', 'plain', 'hello')`** | `False` | `raises TypeError: TraitB.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
-| `'plain'` | `('function', 'private', 'greet')` | **`'not a class'`** | `False` | `raises TypeError: compose takes classes as traits, not function` |
+| `'plain'` | `('function', 'private', 'greet')` | **`('constant', 'plain', 'greet')`** | `False` | `raises ArgumentError: TraitB.greet is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | `('function', 'private', 'greet')` | **`('constant', 'plain', 'hello')`** | `False` | `raises ArgumentError: TraitB.hello is int; a trait composes functions, properties, classmethods and staticmethods` |
+| `'plain'` | `('function', 'private', 'greet')` | **`'not a class'`** | `False` | `raises ArgumentError: compose takes classes as traits, not function` |
 | `'plain'` | `('function', 'private', 'greet')` | `('function', 'private', 'hello')` | **`True`** | `writes greet, hello; record greet ← TraitA, hello ← TraitB; greet → 'TraitA:ann' (Person.greet); hello → 'TraitB:ann' (Person.hello)` |
 
 ### pygim.utils.is_dunder
@@ -817,7 +817,7 @@ Besides these literal expectations, every row but `source_not_the_owner` and `ot
 | `_.plain` | `_` | `Target` | — | — | `('_Target__secret',)` | `'Target.plain'` | — | — | `('__secret',)` | owner_only_underscores |
 | `Trait.others_private` | `Trait` | `Second` | — | — | `('_First__x',)` | `'Second.others_private'` | — | — | `('_First__x',)` | other_class_private_direct |
 | `Trait.others_private` | `Trait` | `First` | `First` | `Second` | `('_Second__x',)` | `'Second.others_private'` | — | — | `('_First__x',)` | other_class_private_chained |
-| `'return 1'` | `Trait` | `Target` | — | — | `raises TypeError: CodeBuilder takes a code object, not str` | — | — | — | — | code_not_code |
+| `'return 1'` | `Trait` | `Target` | — | — | `raises ArgumentError: CodeBuilder takes a code object, not str` | — | — | — | — | code_not_code |
 | `Trait.plain` | `'Trait'` | `Target` | — | — | `raises TypeError` | — | — | — | — | source_not_a_class |
 | `Trait.plain` | `Trait` | `'Target'` | — | — | `raises TypeError` | — | — | — | — | target_not_a_class |
 
@@ -833,12 +833,12 @@ Besides these literal expectations, every row but `source_not_the_owner` and `ot
 | `Person` | `Loud` | — | `False` | `the target` | `('shout',)` | `('shout',)` | trait_one_function |
 | `Person` | `Ordered` | — | `False` | `the target` | `('__lt__',)` | `('__lt__',)` | trait_name_the_target_inherits |
 | `Person` | `Machinery` | — | `False` | `the target` | `()` | `()` | trait_only_machinery |
-| `Person` | `WithConstant` | — | `False` | `raises TypeError: WithConstant.factor is int; a trait composes functions, properties, classmethods and staticmethods` | `()` | `()` | trait_with_a_constant |
-| `Person` | `not_a_trait` | — | `False` | `raises TypeError: compose takes classes as traits, not function` | `()` | `()` | trait_not_a_class |
+| `Person` | `WithConstant` | — | `False` | `raises ArgumentError: WithConstant.factor is int; a trait composes functions, properties, classmethods and staticmethods` | `()` | `()` | trait_with_a_constant |
+| `Person` | `not_a_trait` | — | `False` | `raises ArgumentError: compose takes classes as traits, not function` | `()` | `()` | trait_not_a_class |
 | `Person` | — | — | `False` | `the target` | `()` | `()` | no_traits |
-| `Person with shout` | `Greeter` | — | `False` | `raises ValueError: Person already has shout; traits_cases.Greeter would replace it (pass override=True)` | `()` | `()` | target_has_the_name |
+| `Person with shout` | `Greeter` | — | `False` | `raises DuplicateKeyError: Person already has shout; traits_cases.Greeter would replace it (pass override=True)` | `()` | `()` | target_has_the_name |
 | `Person with shout` | `Greeter` | — | `True` | `the target` | `('greet', 'kind', 'name_length', 'shout', 'version')` | `('greet', 'kind', 'name_length', 'shout', 'version')` | target_has_the_name_override |
-| `Person` | `Greeter` | `Loud` | `False` | `raises ValueError: traits_cases.Greeter and traits_cases.Loud both define shout (pass override=True to let the later win)` | `()` | `()` | two_traits_one_name |
+| `Person` | `Greeter` | `Loud` | `False` | `raises DuplicateKeyError: traits_cases.Greeter and traits_cases.Loud both define shout (pass override=True to let the later win)` | `()` | `()` | two_traits_one_name |
 | `Person` | `Greeter` | `Loud` | `True` | `the target` | `('greet', 'kind', 'name_length', 'shout', 'version')` | `('greet', 'kind', 'name_length', 'shout', 'version')` | two_traits_one_name_override |
 | `Person with shout` | `Greeter` | `Loud` | `True` | `the target` | `('greet', 'kind', 'name_length', 'shout', 'version')` | `('greet', 'kind', 'name_length', 'shout', 'version')` | target_and_two_traits_override |
 | `Child(Base)` | `Polite` | — | `False` | `the target` | `('hello',)` | `('hello',)` | target_with_a_base |

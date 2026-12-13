@@ -10,6 +10,7 @@
 #include <utility>
 
 #include <pybind11/pybind11.h>
+#include "../../errors/adapter.h"
 
 #include "../../utils/adapter_utils.h"
 #include "../../utils/python_names.h"
@@ -87,7 +88,7 @@ public:
 private:
     static py::type trait_of(const py::handle& candidate) {
         if (!PyType_Check(candidate.ptr()))
-            throw py::type_error(std::format("compose takes classes as traits, not {}", type_name(candidate)));
+            pygim::errors::raise(&pygim::errors::table::argument_error, std::format("compose takes classes as traits, not {}", type_name(candidate)));
         return py::reinterpret_borrow<py::type>(candidate);
     }
 
