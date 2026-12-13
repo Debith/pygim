@@ -21,6 +21,9 @@ _LAZY_EXPORTS = {
     "Report": ("pygim.utils", "Report"),
     "TimerLap": ("pygim.utils", "TimerLap"),
     "TimerSnapshot": ("pygim.utils", "TimerSnapshot"),
+    # Random ids are primitives too, made by the same extension.
+    "Uuid": ("pygim.utils", "Uuid"),
+    "Id": ("pygim.utils", "Id"),
     # Re-exported from the Python module (not the compiled extension directly)
     # so the top-level entry point shares its SQLAlchemy-URL translation.
     "DataStore": ("pygim.persistence", "DataStore"),
