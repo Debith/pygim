@@ -1,5 +1,5 @@
 #pragma once
-// platform/clocks.h — the calling thread's CPU time, as each system counts it. Infrastructure
+// kernel/platform/clocks.h — the calling thread's CPU time, as each system counts it. Infrastructure
 // behind the platform boundary (docs/design/platform_boundary.md):
 // core/primitives/timestamp.h's thread_cpu_clock reads it, and never asks which system it runs on.
 // The wall and measuring clocks are std::chrono's, the same everywhere, and read in timestamp.h

@@ -1,5 +1,5 @@
 #pragma once
-// platform/macos/memory.h — the process's memory as macOS keeps it, behind platform/memory.h's
+// kernel/platform/macos/memory.h — the process's memory as macOS keeps it, behind kernel/platform/memory.h's
 // process_memory. Only that header includes it, and only on macOS: nothing here asks which system
 // it runs on.
 //

@@ -10,14 +10,14 @@
 // that header is only present when the driver SDK is installed, so relying on
 // it would make the build environment-dependent.  Instead the small set of BCP
 // constants/types is declared here and the entry points are resolved from the
-// driver library at runtime on every platform (platform/libraries.h: dlopen on
+// driver library at runtime on every platform (kernel/platform/libraries.h: dlopen on
 // POSIX, LoadLibrary on Windows).
 
 #include <array>
 
 #include "../../../odbc_headers.h"  // windows.h-before-sql.h on Windows
-#include "../../../../platform/libraries.h"
-#include "../../../../platform/native.h"
+#include "../../../../kernel/platform/libraries.h"
+#include "../../../../kernel/platform/native.h"
 
 // BCP-specific constants not provided by the ODBC driver-manager headers.
 #ifndef SQL_COPT_SS_BCP

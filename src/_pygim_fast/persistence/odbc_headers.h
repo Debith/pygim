@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "../platform/windows_headers.h"   // first: the SDK's headers need it on Windows
+#include "../kernel/platform/windows_headers.h"   // first: the SDK's headers need it on Windows
 
 #include <sql.h>
 #include <sqlext.h>

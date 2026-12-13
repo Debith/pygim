@@ -1,5 +1,5 @@
 #pragma once
-// platform/libraries.h — a shared library loaded at run time and its functions looked up.
+// kernel/platform/libraries.h — a shared library loaded at run time and its functions looked up.
 // Infrastructure behind the platform boundary (docs/design/platform_boundary.md): the BCP
 // loader (persistence/strategy/mssql/bcp/bcp_api.h) names the driver's files, as each system names
 // them, and never asks which system it runs on.

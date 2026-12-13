@@ -1,5 +1,5 @@
 #pragma once
-// platform/process.h — the process's calls the pools make: naming a thread, the signal mask the
+// kernel/platform/process.h — the process's calls the pools make: naming a thread, the signal mask the
 // threads a thread starts inherit, hooks around a fork. Infrastructure behind the platform boundary
 // (docs/design/platform_boundary.md): the pools (core/primitives/parallel/crew.h and
 // for_each.h) call these and never ask which system they run on. Where a system has no such thing

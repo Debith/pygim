@@ -1,5 +1,5 @@
 #pragma once
-// platform/posix/clocks.h — the calling thread's CPU time on POSIX, behind platform/clocks.h's
+// kernel/platform/posix/clocks.h — the calling thread's CPU time on POSIX, behind kernel/platform/clocks.h's
 // thread_clocks. Only that header includes it, and only where the system is not Windows: nothing
 // here asks which system it runs on.
 //
