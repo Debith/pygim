@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2] / "src" / "_pygim_fast"
 # CI removes src/ before running the suite against the installed package: this
 # is a source-tree check, so it skips there rather than fail.
 pytestmark = pytest.mark.skipif(not ROOT.is_dir(), reason="source tree not present (testing the installed package)")
-CORE = sorted(ROOT.glob("mapping/*.h")) + sorted(ROOT.glob("kernel/platform/**/*.h")) + sorted(ROOT.glob("core/primitives/**/*.h")) + [
+CORE = sorted(ROOT.glob("mapping/*.h")) + sorted(ROOT.glob("kernel/**/*.h")) + sorted(ROOT.glob("core/primitives/**/*.h")) + [
     ROOT / "utils" / "hash.h",
     ROOT / "utils" / "memory.h",
     ROOT / "pathlike" / "core.h",
@@ -58,6 +58,32 @@ def test_core_headers_include_only_core():
     for header in CORE:
         for inc in re.findall(r'#\s*include\s*"([^"]+)"', _code(header)):
             assert "adapter/" not in inc and "bindings" not in inc, f"{header.relative_to(ROOT)} includes {inc}"
+
+
+# The kernel is the lowest layer: the platform's calls and the random numbers, C++ only, which
+# core sits on (Debith, 2026-12-13: "kernel level means lowest level and core sits on top of it").
+# A kernel header includes the standard library, the system's headers and other kernel headers,
+# never one above it.
+def kernel_reaches_up(root):
+    """Each include in a header under `root`/kernel/ that leaves the kernel, as "file: include"."""
+    found = []
+    for header in sorted((root / "kernel").rglob("*.h")):
+        for inc in re.findall(r'#\s*include\s*"([^"]+)"', _code(header)):
+            target = (header.parent / inc).resolve()
+            if not target.is_relative_to((root / "kernel").resolve()):
+                found.append(f"{header.relative_to(root).as_posix()}: {inc}")
+    return found
+
+
+def test_the_kernel_check_finds_what_it_is_for(tmp_path):
+    (tmp_path / "kernel" / "rng").mkdir(parents=True)
+    (tmp_path / "kernel" / "rng" / "a.h").write_text('#include "../platform/process.h"\n#include "../../core/primitives/duration.h"\n')
+    assert kernel_reaches_up(tmp_path) == ["kernel/rng/a.h: ../../core/primitives/duration.h"]
+
+
+def test_the_kernel_includes_nothing_above_it():
+    found = kernel_reaches_up(ROOT)
+    assert found == [], "a kernel header includes a layer above it: the kernel is the lowest layer:\n" + "\n".join(found)
 
 
 # Every conditional on the operating system outside src/_pygim_fast/kernel/platform/, the boundary the
