@@ -34,7 +34,7 @@
 #include <utility>
 #include <vector>
 
-#include "../platform/files.h"
+#include "../kernel/platform/files.h"
 #include "../utils/hash.h"
 #include "uri.h"
 #include "../errors/core.h"
@@ -99,7 +99,7 @@ template <class Strategy>
 }
 
 // The internal text form is the system's own byte string on POSIX and UTF-8 on Windows: the
-// platform boundary says which (platform/files.h).
+// platform boundary says which (kernel/platform/files.h).
 using platform::fs_from_text;
 using platform::text_from_fs;
 

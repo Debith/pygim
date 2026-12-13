@@ -9,12 +9,12 @@
 // Every proof is a constexpr function that returns the number of the first step that failed, or 0,
 // so a failing assertion names the step in the compiler's "comparison reduces to" note.
 //
-// A component with no logic above its calls, the file lock (platform/locks.h), is included only so
+// A component with no logic above its calls, the file lock (kernel/platform/locks.h), is included only so
 // that every build compiles the running system's calls against their concept.
 
-#include "../../src/_pygim_fast/platform/libraries.h"
-#include "../../src/_pygim_fast/platform/locks.h"
-#include "../../src/_pygim_fast/platform/memory.h"
+#include "../../src/_pygim_fast/kernel/platform/libraries.h"
+#include "../../src/_pygim_fast/kernel/platform/locks.h"
+#include "../../src/_pygim_fast/kernel/platform/memory.h"
 
 #include <cstddef>
 #include <cstdint>

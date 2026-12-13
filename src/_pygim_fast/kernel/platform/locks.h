@@ -1,5 +1,5 @@
 #pragma once
-// platform/locks.h — a file locked across processes: open it, take it exclusively, release it, close
+// kernel/platform/locks.h — a file locked across processes: open it, take it exclusively, release it, close
 // it. Infrastructure behind the platform boundary (docs/design/platform_boundary.md): a writer
 // that must be the only one at a time, such as a file store's commit lock, takes it around each write
 // and never asks which system it runs on.

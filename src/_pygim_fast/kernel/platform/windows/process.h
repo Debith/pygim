@@ -1,5 +1,5 @@
 #pragma once
-// platform/windows/process.h — the process's calls on Windows, behind platform/process.h's
+// kernel/platform/windows/process.h — the process's calls on Windows, behind kernel/platform/process.h's
 // process_calls. Only that header includes it, and only on Windows: nothing here asks which system
 // it runs on.
 //
