@@ -16,6 +16,7 @@ from typing import Annotated, Generic, NamedTuple, Optional, TypeVar
 import pytest
 
 from pygim.ioc import Container
+from pygim.errors import MissingKeyError, SignatureError
 
 
 class A:
@@ -220,11 +221,11 @@ def inspected(cls):
     try:
         signature = inspect.signature(cls)
     except Exception:
-        return RuntimeError("autowire requires an inspectable class provider")
+        return SignatureError("autowire requires an inspectable class provider")
     try:
         hints = typing.get_type_hints(cls.__init__)
     except Exception:
-        return RuntimeError("autowire could not resolve constructor type hints")
+        return SignatureError("autowire could not resolve constructor type hints")
     specs = []
     for name, parameter in signature.parameters.items():
         if name == "self":
@@ -245,15 +246,15 @@ def planned(specs, registered):
         if kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
             continue
         if kind is inspect.Parameter.POSITIONAL_ONLY:
-            return RuntimeError(f"autowire does not support positional-only parameter '{name}'")
+            return SignatureError(f"autowire does not support positional-only parameter '{name}'")
         if annotation is None:
             if has_default:
                 continue
-            return RuntimeError(f"autowire requires a type annotation for parameter '{name}'")
+            return SignatureError(f"autowire requires a type annotation for parameter '{name}'")
         if not any(annotation is known for known in registered):
             if has_default:
                 continue
-            return KeyError(f"No provider registered for autowired dependency '{name}'")
+            return MissingKeyError(annotation)   # the key is the annotation, as resolve() says it
         injected.append((name, annotation))
     return injected
 

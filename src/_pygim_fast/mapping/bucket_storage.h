@@ -12,8 +12,8 @@
 //     *s.find("if") -> 2          s.find("in") -> nullptr      (bucket ('i', 2): "if" only)
 //
 // Keys are views: their text must outlive the table (string literals do). A key is 1 to 16 bytes
-// whose first byte is ASCII; insert() refuses another (std::logic_error, a build error in constant
-// evaluation), and so does a full bucket or table. find() of such a key finds nothing. items()
+// whose first byte is ASCII; insert() refuses another (InvalidValueError, a build error in constant
+// evaluation), and a full bucket or table OverflowError. find() of such a key finds nothing. items()
 // iterates in insertion order, which is deterministic (`ordered`), until an erase() moves the last
 // item into the erased one's place.
 
@@ -21,10 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <stdexcept>
 #include <string_view>
 #include <utility>
 
+#include "../errors/core.h"
 #include "storage.h"
 
 namespace pygim::mapping {
@@ -63,12 +63,12 @@ public:
             *found = std::move(value);
             return;
         }
-        if (!fits(key)) throw std::logic_error("bucket_storage: a key is 1 to 16 bytes, its first ASCII");
-        if (m_size == Capacity) throw std::logic_error("bucket_storage: full");
+        if (!fits(key)) throw pygim::errors::invalid_value("bucket_storage: a key is 1 to 16 bytes, its first ASCII");
+        if (m_size == Capacity) throw pygim::errors::overflow("bucket_storage: full");
         bucket& b = m_buckets[bucket_of(key)];
         std::size_t k = 0;
         while (k < b.size() && b[k] != 0) ++k;
-        if (k == b.size()) throw std::logic_error("bucket_storage: more keys share a first byte and a length than a bucket holds");
+        if (k == b.size()) throw pygim::errors::overflow("bucket_storage: more keys share a first byte and a length than a bucket holds");
         m_items[m_size] = item_type(key, std::move(value));
         b[k] = static_cast<std::uint8_t>(++m_size);
     }

@@ -12,6 +12,7 @@
 #include "../../mapping/hash_storage.h"
 #include "../../core/primitives/hooks.h"
 #include "../../mapping/storage.h"
+#include "../../errors/core.h"
 
 namespace pygim::core {
 
@@ -133,7 +134,7 @@ public:
      * \param[in] value Value to store.
      * \param[in] override_existing `false` forbids duplicates, `true` requires prior existence.
      * \return void.
-     * \throws std::runtime_error On duplicate insert or missing override target.
+     * \throws pygim::errors::duplicate_key on duplicate insert; pygim::errors::missing_key on a missing override target.
      * \note Exists to enforce deterministic override behavior used by Python API contracts —
      *       and, in constant evaluation, to turn a duplicate into a build error.
      */
@@ -141,7 +142,7 @@ public:
         value_type* existing = m_store.find(key);
         if (existing != nullptr) {
             if (!override_existing) {
-                throw std::runtime_error("Duplicate key registration (use override=True)");
+                throw pygim::errors::duplicate_key("Duplicate key registration (use override=True)");
             }
             m_hooks.template run<register_event<Key, Value>>(key, value);
             *existing = std::move(value);
@@ -149,7 +150,7 @@ public:
         }
 
         if (override_existing) {
-            throw std::runtime_error("override=True requires existing key");
+            throw pygim::errors::missing_key(pygim::errors::key_text(key));   // override=True, and nothing to override
         }
 
         register_value(key, std::move(value));
