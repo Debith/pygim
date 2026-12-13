@@ -50,13 +50,16 @@ template <int W> struct fly_xoshiro {
 // 2. a table per thread: B ids made at once by the thread's own xoshiro256++, then read one by one.
 template <int W, int B> struct block_xoshiro {
     struct state { xoshiro g; std::array<id<W>, B> ids; int i = B; state() { g.seed(); } };
+    // Out of line, and kept from GCC's SLP vectoriser: it packs each id's words into SSE registers,
+    // which more than doubled this way's cost (7.1 against 3.5 ns per id, measured 2026-12-13).
+    [[gnu::noinline, gnu::optimize("no-tree-slp-vectorize")]] static void refill(state* t) {
+        xoshiro g = t->g;                                     // in registers: the block's stores cannot alias it
+        for (auto& x : t->ids) { for (auto& w : x) w = g.next(); fix_v4<W>(x); }
+        t->g = g; t->i = 0;
+    }
     static id<W> take() {
         thread_local state* t = new state;                    // a pointer: a large thread_local block
-        if (t->i == B) {                                      // cannot use the initial-exec TLS model
-            xoshiro g = t->g;                                 // in registers: the block's stores cannot alias it
-            for (auto& x : t->ids) { for (auto& w : x) w = g.next(); fix_v4<W>(x); }
-            t->g = g; t->i = 0;
-        }
+        if (t->i == B) [[unlikely]] refill(t);                // cannot use the initial-exec TLS model
         return t->ids[t->i++];
     }
 };
