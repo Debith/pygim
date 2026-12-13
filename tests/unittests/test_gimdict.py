@@ -7,7 +7,7 @@ from types import MappingProxyType
 import pytest
 
 from pygim import utils
-from pygim.core.explib import GimError, GimOptionError
+from pygim.errors import GimError, GimOptionError
 
 # What a MutableMapping is (its abstract methods and its mixins), as collections.abc says it; what
 # the ABC itself carries to be one is left out.
@@ -158,7 +158,10 @@ def outcome(call, mapping):
         got = call(mapping)
         got = list(got) if isinstance(got, (KeysView, ValuesView, ItemsView)) else got
     except Exception as error:
-        got = (type(error), tuple(named.sub("<mapping>", a) if isinstance(a, str) else a for a in error.args))
+        # pygim raises its own classes, each the builtin it replicates too: MissingKeyError is the
+        # KeyError dict raises, with the same args. Compared as that builtin.
+        builtin = next(c for c in type(error).__mro__ if c.__module__ == "builtins")
+        got = (builtin, tuple(named.sub("<mapping>", a) if isinstance(a, str) else a for a in error.args))
     return got, list(mapping.items())
 
 
