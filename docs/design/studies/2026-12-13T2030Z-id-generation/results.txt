@@ -71,3 +71,17 @@ thread_local pointer, out of line, no [[unlikely]] 3.53
 thread_local pointer, refill inline      3.52
 thread_local pointer, fill as for (auto& w : x)  7.11
 bench's block_xoshiro<2,256>             3.92
+
+rng_bench.cpp: core/rng's bulk fill (its rng/core.h, copied from branch core/rng as rng_core.h), best of 15 (3 at 1 GiB):
+|   1024 KiB | AVX2   | 1 thr | 0.223 ns per u64 |  35.8 GB/s |
+|   1024 KiB | AVX2   | 8 thr | 0.223 ns per u64 |  35.8 GB/s |
+|   1024 KiB | scalar | 1 thr | 1.008 ns per u64 |   7.9 GB/s |
+|   1024 KiB | scalar | 8 thr | 0.965 ns per u64 |   8.3 GB/s |
+|   8192 KiB | AVX2   | 1 thr | 0.222 ns per u64 |  36.0 GB/s |
+|   8192 KiB | AVX2   | 8 thr | 0.196 ns per u64 |  40.7 GB/s |
+|   8192 KiB | scalar | 1 thr | 0.855 ns per u64 |   9.4 GB/s |
+|   8192 KiB | scalar | 8 thr | 0.360 ns per u64 |  22.2 GB/s |
+| 1048576 KiB | AVX2   | 1 thr | 0.367 ns per u64 |  21.8 GB/s |
+| 1048576 KiB | AVX2   | 8 thr | 0.317 ns per u64 |  25.2 GB/s |
+| 1048576 KiB | scalar | 1 thr | 0.908 ns per u64 |   8.8 GB/s |
+| 1048576 KiB | scalar | 8 thr | 0.429 ns per u64 |  18.7 GB/s |

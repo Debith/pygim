@@ -92,3 +92,20 @@ back costs 0.23 ns.
 
 Not measured: a 3.10 or 3.11 interpreter; ARM (NEON instead of AVX2); a machine without AVX2, where
 the table would be filled one stream at a time.
+
+## Bulk random numbers, for comparison
+
+`rng_bench.cpp` times core/rng's bulk fill (`rng/core.h` on branch `core/rng`, copied beside it as
+`rng_core.h` to build): 16 xoshiro256++ streams, four AVX2 groups of four, filling the caller's
+buffer, the work split across threads in blocks of 262,144 numbers so a seed gives the same numbers
+at any thread count.
+
+| Buffer | AVX2, 1 thread | AVX2, 8 threads | one stream, 1 thread | one stream, 8 threads |
+|---|---:|---:|---:|---:|
+| 1 MiB (in cache) | 0.21 ns, 38 GB/s | 0.21 ns, 38 GB/s | 0.95 ns, 8.5 GB/s | 0.96 ns, 8.3 GB/s |
+| 8 MiB | 0.22 ns, 36 GB/s | 0.19 ns, 42 GB/s | 0.86 ns, 9.3 GB/s | 0.35 ns, 23 GB/s |
+| 1 GiB (memory) | 0.42 ns, 19 GB/s | 0.33 ns, 25 GB/s | 1.00 ns, 8.0 GB/s | 0.43 ns, 18.5 GB/s |
+
+Nanoseconds per 64-bit number. A 128-bit id is two of them: 0.42 ns in bulk, against 2.0 ns taken one
+at a time from the id table. Below 2 MiB the fill is one block and runs on one thread. numpy was not
+measured: no environment here has it.
