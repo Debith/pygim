@@ -6,13 +6,14 @@
 
 #include <pybind11/pybind11.h>
 #include "adapter.h"
+#include "mass_produce.h"
 #include "../errors/adapter.h"
 
 namespace py = pybind11;
 
 PYBIND11_MODULE(each, m) {
     pygim::errors::load();
-    m.doc() = "Broadcast attribute access / method calls over an iterable";
+    m.doc() = "One call across many objects: each, to the objects you have; mass_produce, making them";
 
     // ---------------------- Bind Proxy ---------------------- //
     py::class_<Proxy, std::shared_ptr<Proxy>>(m, "_Proxy", R"doc(
@@ -33,4 +34,6 @@ an iterable class) or as a *factory* (`each(iterable)`).
         .def("__getattr__", &Each::getattr)
         .def("__set_name__", &Each::set_name)
         .def("__get__", &Each::get);
+
+    pygim::adapter::bind_mass_produce(m);
 }

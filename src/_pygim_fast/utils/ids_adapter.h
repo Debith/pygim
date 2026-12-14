@@ -8,7 +8,9 @@
 //     pygim.Uuid()                       a new version 4 id
 //     pygim.Uuid("6ba7b810-9dad-…")      any standard UUID
 //     pygim.Id(bits=256)                 a new 256-bit id, every bit random
-//     pygim.Id.many_bytes(1000)          16 000 bytes of new ids, end to end
+//
+// Each class's __mass_produce__ is how pygim.mass_produce makes many of it (each/mass_produce.h):
+// a list of them, or with into=bytes their bytes end to end.
 
 #include <algorithm>
 #include <bit>
@@ -55,6 +57,19 @@ inline std::span<const std::uint8_t> byte_span(const std::string& s) {
 inline py::ssize_t count_of(py::ssize_t n) {
     if (n < 0) errors::raise(&errors::table::invalid_value_error, "a count of ids is 0 or more, not " + std::to_string(n));
     return n;
+}
+/// What pygim.mass_produce asks of a __mass_produce__ hook: bytes, or else a list.
+inline bool wants_bytes(const py::object& into, std::string_view what) {
+    if (into.is(py::handle(reinterpret_cast<PyObject*>(&PyBytes_Type)))) return true;
+    if (into.is(py::handle(reinterpret_cast<PyObject*>(&PyList_Type)))) return false;
+    errors::raise(&errors::table::argument_error, std::string(what) + "s come into a list or bytes, not " + std::string(py::repr(into)));
+}
+/// A list of `n` values, the i-th made by `make(i)`.
+template <class Make>
+py::list list_of(py::ssize_t n, Make&& make) {
+    py::list out(n);
+    for (py::ssize_t i = 0; i < n; ++i) out[i] = py::cast(make(static_cast<std::size_t>(i)));
+    return out;
 }
 /// A bytes object of `size` bytes, written in place by `fill`.
 template <class Fill>
@@ -151,15 +166,12 @@ inline void bind_ids(pybind11::module_& m) {
                     "16 bytes, most significant first, as uuid.UUID.bytes.")
         .def_static("from_int", [](const py::object& n) { return uuid_of_bytes(int_bytes(n, 16, "Uuid.from_int()")); }, py::arg("value"),
                     "The id whose 128 bits are this int, as uuid.UUID(int=...).")
-        .def_static("many", [](py::ssize_t n) {
-                        std::vector<std::uint64_t> words(2 * static_cast<std::size_t>(count_of(n)));
-                        uuid::make_words(words);
-                        py::list out(n);
-                        for (py::ssize_t i = 0; i < n; ++i)
-                            out[i] = py::cast(uuid::from_words(words[2 * i], words[2 * i + 1]));
-                        return out;
-                    }, py::arg("n"), "n new version 4 ids, as a list.")
-        .def_static("many_bytes", [](py::ssize_t n) {
+        .def_static("__mass_produce__", [](py::ssize_t n, const py::object& into) -> py::object {
+                        if (!wants_bytes(into, "Uuid")) {
+                            std::vector<std::uint64_t> words(2 * static_cast<std::size_t>(count_of(n)));
+                            uuid::make_words(words);
+                            return list_of(n, [&](std::size_t i) { return uuid::from_words(words[2 * i], words[2 * i + 1]); });
+                        }
                         const std::size_t words = 2 * static_cast<std::size_t>(count_of(n));
                         return bytes_of(8 * words, [&](std::uint8_t* out) {
                             write_fresh(out, words, [](std::span<std::uint64_t> w) {
@@ -170,7 +182,9 @@ inline void bind_ids(pybind11::module_& m) {
                                 }
                             });
                         });
-                    }, py::arg("n"), "n new version 4 ids as 16 * n bytes, end to end, each most significant first.")
+                    }, py::arg("n"), py::kw_only(), py::arg("into"),
+                    "pygim.mass_produce's way to n new version 4 ids: a list, or 16 * n bytes end to end,\n"
+                    "each most significant first.")
         .def_property_readonly("version", [](const uuid& u) { return u.version(); },
                                "The version, as uuid.UUID.version: None unless the variant is the standard one.")
         .def_property_readonly("hex", &uuid_hex, "32 lowercase hex digits.")
@@ -217,17 +231,13 @@ inline void bind_ids(pybind11::module_& m) {
                         return id_of_bytes(int_bytes(n, bits_of(bits) / 8, "Id.from_int()"));
                     }, py::arg("value"), py::kw_only(), py::arg("bits") = py::none(),
                     "The id of `bits` bits (128 unless told) whose value is this int.")
-        .def_static("many", [](py::ssize_t n, const py::object& bits) {
+        .def_static("__mass_produce__", [](py::ssize_t n, const py::object& bits, const py::object& into) -> py::object {
                         const std::size_t b = bits_of(bits);
-                        py::list out(count_of(n));
-                        for (py::ssize_t i = 0; i < n; ++i) out[i] = py::cast(id::make(b));
-                        return out;
-                    }, py::arg("n"), py::kw_only(), py::arg("bits") = py::none(), "n new ids, as a list.")
-        .def_static("many_bytes", [](py::ssize_t n, const py::object& bits) {
-                        const std::size_t words = static_cast<std::size_t>(count_of(n)) * (bits_of(bits) / 64);
+                        if (!wants_bytes(into, "Id")) return list_of(count_of(n), [&](std::size_t) { return id::make(b); });
+                        const std::size_t words = static_cast<std::size_t>(count_of(n)) * (b / 64);
                         return bytes_of(8 * words, [&](std::uint8_t* out) { write_fresh(out, words, [](std::span<std::uint64_t>) {}); });
-                    }, py::arg("n"), py::kw_only(), py::arg("bits") = py::none(),
-                    "n new ids as bytes, end to end, each bits / 8 bytes.")
+                    }, py::arg("n"), py::kw_only(), py::arg("bits") = py::none(), py::arg("into"),
+                    "pygim.mass_produce's way to n new ids: a list, or their bytes end to end, bits / 8 each.")
         .def_property_readonly("bits", &id::bits, "The width in bits.")
         .def_property_readonly("hex", &id::hex, "Lowercase hex, two digits a byte.")
         .def("__bytes__", &id_bytes)

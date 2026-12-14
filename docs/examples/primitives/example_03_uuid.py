@@ -21,7 +21,7 @@ This example demonstrates:
 import pickle
 import uuid
 
-from pygim import Uuid
+from pygim import Uuid, mass_produce
 from pygim.errors import ArgumentError, InvalidValueError
 
 # ----------------------------------------------------------------------------
@@ -33,9 +33,9 @@ assert order_id != Uuid()
 assert uuid.UUID(bytes=bytes(order_id)).version == 4      # Python reads it as the same version 4
 
 # Many at once: a list of ids, or their bytes end to end for a database or an array.
-batch = Uuid.many(1000)
+batch = mass_produce(Uuid, 1000)
 assert len(batch) == len(set(batch)) == 1000
-packed = Uuid.many_bytes(1000)
+packed = mass_produce(Uuid, 1000, into=bytes)
 assert len(packed) == 16 * 1000
 assert Uuid.from_bytes(packed[16:32]).version == 4
 
