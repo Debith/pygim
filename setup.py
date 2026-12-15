@@ -9,13 +9,8 @@ from setuptools_scm import get_version
 from pybind11.setup_helpers import Pybind11Extension
 from setuptools import setup, find_namespace_packages
 
-# We only read TOML build metadata. Prefer the stdlib parser on Python 3.11+;
-# supported older builders use the compatible read-only backport instead of the
-# heavier third-party `toml` package, whose encoder/comment variants add no value here.
-try:
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python < 3.11 build fallback
-    import tomli as tomllib
+# We only read TOML build metadata, so the standard library's parser is enough.
+import tomllib
 
 scm_version = get_version(root=".", relative_to=__file__)
 ROOT = Path(__file__).parent

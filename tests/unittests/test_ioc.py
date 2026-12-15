@@ -414,9 +414,8 @@ def test_autowire_unresolvable_hint_raises(container):
 
 
 def test_autowire_dependency_registered_later_is_injected(container):
-    # The default is a sentinel rather than None: on Python <= 3.10,
-    # get_type_hints() rewrites `dep: Dep = None` as Optional[Dep] (implicit
-    # Optional), which would never match the identity-keyed registration.
+    # The default is a sentinel rather than None, so the test turns on the late
+    # registration alone and not on how a None default is read.
     unset = object()
 
     class Dep:

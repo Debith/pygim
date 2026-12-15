@@ -268,10 +268,7 @@ def test_pyarrow_is_pinned_to_the_build_release(requirements, pyarrow_version, e
 def test_runtime_requirements_are_dynamic_so_the_pin_reaches_the_wheel():
     # A static [project] dependencies list overrides what setup.py passes, which
     # would publish wheels that accept any pyarrow.
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python < 3.11
-        import tomli as tomllib
+    import tomllib
     pyproject = tomllib.loads((SETUP_PY.parent / "pyproject.toml").read_text(encoding="utf-8"))
     assert "dependencies" in pyproject["project"]["dynamic"]
     assert "dependencies" not in pyproject["project"]
