@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools", "wheel", "tomli; python_version < '3.11'", "pybind11", "setuptools_scm[toml]>=8", "pyarrow>=15"]
+requires = ["setuptools", "wheel", "pybind11", "setuptools_scm[toml]>=8", "pyarrow>=15"]
 build-backend = "setuptools.build_meta"
 backend-path = []
 
 [project]
 name = "pygim"
 dynamic = ["version", "dependencies"]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 description = "Full Python Gimmicks project with all of its sub-projects."
 readme = "README.rst"
 classifiers = [
@@ -14,8 +14,6 @@ classifiers = [
   "Intended Audience :: Developers",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -55,7 +53,6 @@ test = [
   # reference implementations. These MUST be present wherever the suite acts
   # as a merge gate (test_differential_oracles_installed_in_ci enforces it).
   'pyyaml',
-  'tomli; python_version < "3.11"',
 ]
 
 pandas = [
