@@ -129,7 +129,19 @@ def test_a_missing_attribute_names_it_and_the_object_asked(call, name, asked):
         assert raised.value.obj is asked
 
 
+def _pythons_suggestion(obj, name):
+    """What the running Python adds to its own AttributeError for `name` on `obj`: its words for the
+    suggestion changed in 3.15 ("Did you mean: 'real'?" became "Did you mean '.real' instead of '.reel'?")."""
+    try:
+        getattr(obj, name)
+    except AttributeError as error:
+        return "".join(traceback.format_exception_only(error)).split(f"has no attribute {name!r}", 1)[1].strip()
+    raise AssertionError(f"{obj!r} has {name!r}")
+
+
 def test_a_missing_attribute_gets_python_s_suggestion():
+    suggestion = _pythons_suggestion(1, "reel")
+    assert "real" in suggestion   # the oracle does suggest
     with pytest.raises(MissingAttributeError) as raised:
         each([1, 2]).reel
-    assert "Did you mean: 'real'?" in "".join(traceback.format_exception_only(raised.value))
+    assert suggestion in "".join(traceback.format_exception_only(raised.value))

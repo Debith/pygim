@@ -1247,13 +1247,14 @@ def test_equality_and_hash_match_pathlib(a, b):
 @pytest.mark.parametrize("s", ["/abs/x.yml", "/tmp/a b/é.yaml", "/x/../y.json", "/a/b/", "/", "/dir/.hidden.tar.gz"])
 def test_uri_of_absolute_paths_matches_pathlib_as_uri(s):
     # Where the RFC pchar set and pathlib's quote() agree (no ':' '@' or sub-delims in the path).
-    assert pygim.path(s).uri == pathlib.PurePath(s).as_uri()
+    # Path, not PurePath: PurePath.as_uri() is deprecated from 3.15.
+    assert pygim.path(s).uri == pathlib.Path(s).as_uri()
 
 
 @pytest.mark.parametrize("s", ["a/b.yaml", "rel", ".", ""])
 def test_uri_of_relative_paths_is_a_decision_not_an_error(s):
     with pytest.raises(ValueError):
-        pathlib.PurePath(s).as_uri()          # pathlib refuses
+        pathlib.Path(s).as_uri()              # pathlib refuses
     assert pygim.path(s).uri.startswith("file://")   # ours keeps the legacy spelling (user decision)
 
 

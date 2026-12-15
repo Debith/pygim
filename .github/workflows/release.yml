@@ -128,7 +128,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: [cp312, cp313, cp314]
+        python: [cp312, cp313, cp314, cp315]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
