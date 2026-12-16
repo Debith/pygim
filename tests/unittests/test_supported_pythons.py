@@ -10,8 +10,11 @@ import pytest
 
 from pygim import path
 
-# Debith, 2026-10-31: "We can drop 3.9 support" (end of life since October 2025).
-SUPPORTED = ["3.10", "3.11", "3.12", "3.13", "3.14"]
+# Debith, 2026-10-31: "We can drop 3.9 support" (end of life since October 2025). On 2026-12-15 he
+# set the floor at 3.12: 3.10 reached its end of life in October 2026, and 3.12 is the first Python
+# with every C API call gimmick's types are built on (PyType_FromMetaclass, Py_mod_multiple_interpreters).
+# The same day: "we should add 3.15".
+SUPPORTED = ["3.12", "3.13", "3.14", "3.15"]
 
 REPO = path(__file__).resolve().parent.parent.parent
 
