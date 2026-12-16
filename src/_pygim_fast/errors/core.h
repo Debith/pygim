@@ -17,6 +17,7 @@
 #include <exception>
 #include <span>
 #include <string>
+#include <initializer_list>
 #include <string_view>
 #include <system_error>
 #include <type_traits>
@@ -272,8 +273,18 @@ private:
 
 namespace proofs {
 
+/// The strings `items` names. The proofs build their lists through this rather than from braces:
+/// GCC 14.2 (manylinux's gcc-toolset-14) cannot destroy the array behind an
+/// initializer_list<std::string> inside a constant expression, which 13.4 and 14.3 can.
+constexpr std::vector<std::string> strings(std::initializer_list<std::string_view> items) {
+    std::vector<std::string> made;
+    made.reserve(items.size());
+    for (std::string_view item : items) made.emplace_back(item);
+    return made;
+}
+
 constexpr std::vector<std::string> thirteen_keys() {
-    std::vector<std::string> keys{"host"};
+    std::vector<std::string> keys = strings({"host"});
     for (std::size_t i = 0; i < 12; ++i) keys.push_back("port" + detail::decimal(i));
     return keys;
 }
@@ -285,8 +296,8 @@ constexpr bool holds(auto make, auto check) {
     return check(std::span<const std::string>(values));
 }
 
-constexpr std::vector<std::string> host_port() { return {"host", "port"}; }
-constexpr std::vector<std::string> sum_max() { return {"sum", "max"}; }
+constexpr std::vector<std::string> host_port() { return strings({"host", "port"}); }
+constexpr std::vector<std::string> sum_max() { return strings({"sum", "max"}); }
 constexpr std::vector<std::string> none() { return {}; }
 
 }  // namespace proofs
@@ -295,9 +306,9 @@ static_assert(proofs::holds(proofs::sum_max, [](auto v) { return detail::joined(
 static_assert(detail::decimal(0) == "0" && detail::decimal(750) == "750");
 static_assert(detail::substitution_cost('a', 'A') == detail::case_cost && detail::substitution_cost('a', 'b') == detail::move_cost);
 static_assert(detail::edit_cost("hst", "host", 3) == 2 && detail::edit_cost("hots", "host", 3) > 3);
-static_assert(proofs::holds(proofs::thirteen_keys, [](auto keys) { return closest("hostt", keys) == std::vector<std::string>{"host"}; }));
+static_assert(proofs::holds(proofs::thirteen_keys, [](auto keys) { return closest("hostt", keys) == proofs::strings({"host"}); }));
 static_assert(proofs::holds(proofs::thirteen_keys, [](auto keys) {
-    return closest("port1x", keys) == std::vector<std::string>{"port1", "port10", "port11"};
+    return closest("port1x", keys) == proofs::strings({"port1", "port10", "port11"});
 }));
 static_assert(proofs::holds(proofs::thirteen_keys, [](auto keys) { return closest("hots", keys).empty(); }),
               "Python suggests nothing for a swap of two letters");
