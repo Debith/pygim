@@ -8,14 +8,14 @@ import pytest
 import pygim
 from pygim import pathlike
 import pathlib
+import tomllib
 from pygim.errors import (GimFileExistsError, GimFileNotFoundError, GimOptionError, InvalidValueError, ParseError,
                           UnrecognizedTypeError)
 
 
 def _write(temp_dir, name, text):
     p = temp_dir / name
-    # Exact bytes on every platform and Python (write_text(newline=) needs
-    # 3.10+): Windows text mode would otherwise write cp1252 and CRLF,
+    # Exact bytes on every platform: Windows text mode would otherwise write cp1252 and CRLF,
     # breaking the UTF-8 parsers and byte-size assertions.
     p.write_bytes(text.encode("utf-8"))
     return p
@@ -378,18 +378,8 @@ TOML_CORPUS = [
 ]
 
 
-def _toml_oracle():
-    """tomllib (3.11+ stdlib) or its tomli backport — same API."""
-    try:
-        import tomllib
-        return tomllib
-    except ModuleNotFoundError:
-        return pytest.importorskip("tomli")
-
-
 @pytest.mark.parametrize("doc", TOML_CORPUS)
 def test_toml_read_matches_tomllib(temp_dir, doc):
-    tomllib = _toml_oracle()
 
     f = _write(temp_dir, "diff.toml", doc)
     assert pygim.path(f).read() == tomllib.loads(doc)
@@ -407,7 +397,7 @@ def test_toml_write_read_roundtrip(temp_dir, obj):
     p = pygim.path(temp_dir / "rt.toml")
     p.write(obj)
     assert p.read() == obj
-    assert _toml_oracle().loads((temp_dir / "rt.toml").read_text(encoding="utf-8")) == obj
+    assert tomllib.loads((temp_dir / "rt.toml").read_text(encoding="utf-8")) == obj
 
 
 def test_toml_write_datetimes_roundtrip(temp_dir):
@@ -423,7 +413,7 @@ def test_toml_write_datetimes_roundtrip(temp_dir):
     p = pygim.path(temp_dir / "dt.toml")
     p.write(obj)
     assert p.read() == obj
-    assert _toml_oracle().loads((temp_dir / "dt.toml").read_text(encoding="utf-8")) == obj
+    assert tomllib.loads((temp_dir / "dt.toml").read_text(encoding="utf-8")) == obj
 
 
 def test_toml_write_rejections_are_loud(temp_dir):
@@ -669,8 +659,7 @@ def test_differential_oracles_installed_in_ci():
     """
     if not os.environ.get("CI"):
         pytest.skip("oracle presence only enforced on CI")
-    import yaml  # noqa: F401  (PyYAML: the YAML common-ground oracle)
-    _toml_oracle()  # tomllib or tomli: the TOML oracle
+    import yaml  # noqa: F401  (PyYAML: the YAML common-ground oracle; the TOML one, tomllib, is in the standard library)
 
 
 # --------------------------------------------------------------------------- #
@@ -1258,13 +1247,14 @@ def test_equality_and_hash_match_pathlib(a, b):
 @pytest.mark.parametrize("s", ["/abs/x.yml", "/tmp/a b/é.yaml", "/x/../y.json", "/a/b/", "/", "/dir/.hidden.tar.gz"])
 def test_uri_of_absolute_paths_matches_pathlib_as_uri(s):
     # Where the RFC pchar set and pathlib's quote() agree (no ':' '@' or sub-delims in the path).
-    assert pygim.path(s).uri == pathlib.PurePath(s).as_uri()
+    # Path, not PurePath: PurePath.as_uri() is deprecated from 3.15.
+    assert pygim.path(s).uri == pathlib.Path(s).as_uri()
 
 
 @pytest.mark.parametrize("s", ["a/b.yaml", "rel", ".", ""])
 def test_uri_of_relative_paths_is_a_decision_not_an_error(s):
     with pytest.raises(ValueError):
-        pathlib.PurePath(s).as_uri()          # pathlib refuses
+        pathlib.Path(s).as_uri()              # pathlib refuses
     assert pygim.path(s).uri.startswith("file://")   # ours keeps the legacy spelling (user decision)
 
 
