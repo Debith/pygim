@@ -42,8 +42,8 @@ def _lap_after_finish():
 CASES = [
     # (call, raises, says)
     (lambda: utils.gimdict(5), UnrecognizedTypeError, "gimdict's initial: Expected a mapping, got `5 [int]`"),
-    (lambda: utils.gimdict().set_default_strategy(5), GimOptionError, "Given input ``5`` not among: sum, max, min, replace"),
-    (_merge_sum_into_text, ArgumentError, "sum strategy failed for incompatible values"),
+    (lambda: utils.gimdict().set_default_strategy(5), GimOptionError, "Given input ``5`` not among: replace, extend, union, deep, sum, max, min"),
+    (_merge_sum_into_text, ArgumentError, "sum/extend strategy failed for incompatible values"),
     (lambda: utils.Duration(ms=True), UnrecognizedTypeError, "ms: Expected a real number, got `True [bool]`"),
     (lambda: utils.Duration(ms="x"), UnrecognizedTypeError, "ms: Expected a real number, got `'x' [str]`"),
     (lambda: utils.Duration(ns=2**63), GimOverflowError, "a duration past 64 bits of nanoseconds (about 292 years)"),

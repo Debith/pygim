@@ -11,8 +11,8 @@ Python's contracts. This page is about where those classes are made and how a mo
 | What happens | What Python sees |
 |---|---|
 | `from pygim.errors import GimError` | the class every pygim module raises |
-| `gimdict().set_default_strategy("AVG")` | `GimOptionError: Given input ``AVG`` not among: sum, max, min, replace`, a `ValueError` too |
-| `except GimOptionError as e` | `e.value == "AVG"`, `e.options == ("sum", "max", "min", "replace")` |
+| `gimdict().set_default_strategy("AVG")` | `GimOptionError: Given input ``AVG`` not among: replace, extend, union, deep, sum, max, min`, a `ValueError` too |
+| `except GimOptionError as e` | `e.value == "AVG"`, `e.options == ("replace", "extend", "union", "deep", "sum", "max", "min")` |
 | `import pygim.utils` in a fresh interpreter | `pygim.errors` imported by utils' load, nothing else of pygim |
 | `gimdict({"host": 1, "port": 2})["hots"]` | ```MissingKeyError: Key ``hots`` not among: host, port```, a `KeyError` too; `e.within` is the gimdict |
 | `utils.calculate_rate(1, "XB", 1, "s")` | C++ with no Python throws `pygim::errors::option_error`; Python sees `GimOptionError`, a `ValueError` too |
