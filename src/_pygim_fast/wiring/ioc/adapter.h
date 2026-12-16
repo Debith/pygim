@@ -324,10 +324,8 @@ private:
 
     // typing.get_type_hints(init)'s answer: __annotations__ itself when each is a class (the return's
     // may be None), which get_type_hints hands back unchanged; else get_type_hints, which evaluates a
-    // string, strips Annotated and makes None NoneType. Before Python 3.11 it also made `x: T = None`
-    // Optional[T], so there it always answers.
+    // string, strips Annotated and makes None NoneType.
     [[nodiscard]] static py::dict hints_of(const py::object& init) {
-#if PY_VERSION_HEX >= 0x030B0000
         py::object annotations;
         try {
             annotations = init.attr(adapter::interned<"__annotations__">());   // where 3.14 evaluates deferred annotations
@@ -337,7 +335,6 @@ private:
         if (PyDict_CheckExact(annotations.ptr()) && each_a_class(py::reinterpret_borrow<py::dict>(annotations))) {
             return py::reinterpret_borrow<py::dict>(annotations);
         }
-#endif
         return type_hints(init);
     }
 

@@ -8,7 +8,6 @@ import dataclasses
 import functools
 import inspect
 import re
-import sys
 import typing
 from abc import ABC
 from typing import Annotated, Generic, NamedTuple, Optional, TypeVar
@@ -298,7 +297,6 @@ def test_autowire_reads_each_constructor_as_inspect_does(cls):
     assert outcome(wired(cls)) == outcome(expected(cls))
 
 
-@pytest.mark.skipif(sys.version_info < (3, 11), reason="before 3.11 get_type_hints made `x: T = None` Optional, so it is always asked")
 def test_a_plain_constructor_is_read_without_inspect_or_typing(monkeypatch):
     """The common shape — a Python __init__ annotated with classes — never reaches inspect or typing:
     autowiring is what imports inspect in a program that does not (6 ms), and inspect.signature(cls)
@@ -313,9 +311,3 @@ def test_a_plain_constructor_is_read_without_inspect_or_typing(monkeypatch):
     monkeypatch.setattr(typing, "get_type_hints", refused)
     assert {cls: outcome(wired(cls)) for cls in plain} == before
 
-
-@pytest.mark.skipif(sys.version_info >= (3, 11), reason="get_type_hints stopped making `x: T = None` Optional in 3.11")
-def test_before_python_3_11_a_none_default_stays_optional():
-    """get_type_hints made `a: A = None` Optional[A] until 3.11, so the plan injected nothing; the code
-    object's path leaves that to get_type_hints there, and the behaviour is as before."""
-    assert wired(NoneDefault) == []
