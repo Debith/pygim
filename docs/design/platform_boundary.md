@@ -226,8 +226,8 @@ concept rules out.
 
 - **Compiler portability** — MSVC's constexpr step limit, Apple clang's late-parsed nested templates,
   `_MSC_VER` checks: build settings and code that every compiler accepts, not a system's rules.
-- **Python's versions** — an exception set as `PyErr_SetObject(OSError, args)` that 3.10 matched by
-  its type: the Python boundary's, the adapters'.
+- **Python's versions** — what one CPython does differently from another, such as how it matches an
+  exception set as `PyErr_SetObject(OSError, args)`: the Python boundary's, the adapters'.
 - **What a system's file systems do** — macOS refusing a name that is not UTF-8, or folding case: the
   rules can say so, but a test of the real system still meets it on that system.
 
