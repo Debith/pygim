@@ -3,10 +3,12 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+
 #include <string>
 #include <type_traits>
 #include <variant>
 
+#include "../../utils/adapter_utils.h"
 #include "../../utils/hash.h"
 #include "core.h"
 #include "../../errors/adapter.h"
@@ -29,6 +31,7 @@ struct PyIdentityKeyPolicy {
     struct key_type {
         PyObject* ptr;
         std::string name;
+        bool operator==(const key_type&) const = default;
     };
 
     struct Hash {
@@ -37,11 +40,7 @@ struct PyIdentityKeyPolicy {
         }
     };
 
-    struct Eq {
-        bool operator()(const key_type& lhs, const key_type& rhs) const noexcept {
-            return lhs.ptr == rhs.ptr && lhs.name == rhs.name;
-        }
-    };
+    using Eq = std::equal_to<key_type>;   // identity and variant, member by member
 
     /**
      * \brief Build identity key from Python object and variant.
@@ -81,8 +80,8 @@ struct QualnameKeyPolicy {
      * \note Exists to canonicalize Python entities into stable string identifiers.
      */
     static key_type make_from_python(py::object obj, std::string name) {
-        auto module = py::str(obj.attr("__module__")).cast<std::string>();
-        auto qualname = py::str(obj.attr("__qualname__")).cast<std::string>();
+        auto module = py::str(obj.attr(adapter::interned<"__module__">())).cast<std::string>();
+        auto qualname = py::str(obj.attr(adapter::interned<"__qualname__">())).cast<std::string>();
         return {module + "." + qualname, std::move(name)};
     }
 
