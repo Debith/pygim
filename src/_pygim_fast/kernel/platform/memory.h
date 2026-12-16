@@ -1,5 +1,5 @@
 #pragma once
-// platform/memory.h — the process's memory as the system keeps it: how much of it is resident
+// kernel/platform/memory.h — the process's memory as the system keeps it: how much of it is resident
 // now and at most. Infrastructure behind the platform boundary (docs/design/platform_boundary.md):
 // utils/memory.h says what the numbers mean, and never asks which system it runs on.
 //

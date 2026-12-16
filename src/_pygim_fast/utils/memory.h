@@ -10,12 +10,12 @@
 // Bound to Python as utils.rss_bytes / peak_rss_bytes / rss_mb / peak_rss_mb
 // (utils/bindings.cpp).
 //
-// Cost: one system call (platform/memory.h picks the system's class:
+// Cost: one system call (kernel/platform/memory.h picks the system's class:
 // /proc/self/statm on Linux, the Mach task on macOS, the working set on
 // Windows) — about a microsecond on Linux. Cheap enough to sit inside a
 // measured loop without moving the number. A probe whose call fails reads 0,
 // and the peak is never below the present reading (Linux samples its peak at
-// scheduling events, so platform/linux/memory.h returns the larger).
+// scheduling events, so kernel/platform/linux/memory.h returns the larger).
 //
 // A worked example, used in the comments below — what
 // tests/unittests/test_utils.py::test_rss_grows_with_a_large_allocation does:
@@ -36,7 +36,7 @@
 
 #include <cstdint>
 
-#include "../platform/memory.h"
+#include "../kernel/platform/memory.h"
 
 namespace pygim::memory {
 
