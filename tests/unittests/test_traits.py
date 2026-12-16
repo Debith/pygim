@@ -13,7 +13,6 @@ Python's own compiler, compiling the same method inside a class named like the t
 
 import inspect
 import re
-import sys
 import textwrap
 import types
 
@@ -21,9 +20,6 @@ import pytest
 
 from pygim.traits import CodeBuilder
 from traits_cases import ABSENT, CODE_BUILDER, COMPILER_ORACLE_DOES_NOT_APPLY, Raises, Ref
-
-HAS_QUALNAME = sys.version_info >= (3, 11)  # a code object has co_qualname from Python 3.11
-
 
 def _value(cell):
     """A cell as the call receives it: a named function's code, a named class, or the raw value."""
@@ -69,9 +65,8 @@ def test_code_builder(case):
     inner = _inner(built)
     assert built.co_names == expected
     assert (inner.co_names if inner else ABSENT) == case["result.inner.co_names"]
-    if HAS_QUALNAME:
-        assert built.co_qualname == case["result.co_qualname"]
-        assert (inner.co_qualname if inner else ABSENT) == case["result.inner.co_qualname"]
+    assert built.co_qualname == case["result.co_qualname"]
+    assert (inner.co_qualname if inner else ABSENT) == case["result.inner.co_qualname"]
     assert _value(case["code"]).co_names == case["original.co_names"]  # the code passed in is unchanged
 
 
@@ -91,8 +86,7 @@ def test_code_builder_spells_names_as_pythons_compiler_does(case):
     compiled, built = _compiled_in(owner, function), _build(case)
     assert built.co_names == compiled.co_names
     assert (_inner(built) and _inner(built).co_names) == (_inner(compiled) and _inner(compiled).co_names)
-    if HAS_QUALNAME:
-        assert built.co_qualname == compiled.co_qualname
+    assert built.co_qualname == compiled.co_qualname
 
 
 def test_the_rows_the_compiler_cannot_answer_exist():

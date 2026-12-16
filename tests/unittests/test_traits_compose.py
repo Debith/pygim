@@ -145,8 +145,7 @@ def test_a_composed_function_keeps_what_it_carries():
     greet.__name__ = "renamed"            # differs from greet.__code__.co_name
     greet.__module__ = "elsewhere"
     greet.marker = "kept"
-    if sys.version_info >= (3, 12):
-        greet.__type_params__ = (type("T", (), {}),)
+    greet.__type_params__ = (type("T", (), {}),)
     trait = type("Trait", (), {"greet": greet})
     target = type("Target", (), {})
     compose(target, trait)
@@ -161,8 +160,7 @@ def test_a_composed_function_keeps_what_it_carries():
     assert composed.__module__ == "elsewhere"
     assert composed.marker == "kept"
     assert composed.__globals__ is greet.__globals__
-    if sys.version_info >= (3, 12):
-        assert composed.__type_params__ == greet.__type_params__
+    assert composed.__type_params__ == greet.__type_params__
     assert composed.__closure__[0] is greet.__closure__[0]   # an ordinary cell is shared, not copied
     assert target().greet() == "hi! from the enclosing scope"
     assert target().greet("hey", punctuation="?") == "hey? from the enclosing scope"

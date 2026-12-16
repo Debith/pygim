@@ -36,13 +36,8 @@ inline std::string type_name(const py::handle& value) {
 /// conflict check, the members of a trait, the record — so a metaclass cannot show it one thing and
 /// the writes another. Example: own_namespace(Person)["greet"] is Person.greet's function.
 inline py::dict own_namespace(const py::handle& cls) {
-#if PY_VERSION_HEX >= 0x030C0000
     PyObject* dict = PyType_GetDict(reinterpret_cast<PyTypeObject*>(cls.ptr()));  // new reference
     return dict != nullptr ? py::reinterpret_steal<py::dict>(dict) : py::dict();
-#else
-    PyObject* dict = reinterpret_cast<PyTypeObject*>(cls.ptr())->tp_dict;           // borrowed
-    return dict != nullptr ? py::reinterpret_borrow<py::dict>(dict) : py::dict();
-#endif
 }
 
 /// "file:line" of a code object; "" for None.

@@ -43,10 +43,7 @@ class Target:
 def python_floor(code):
     """The code object remade by code.replace() with its own values, nested code first."""
     consts = tuple(python_floor(c) if isinstance(c, types.CodeType) else c for c in code.co_consts)
-    changes = {"co_names": code.co_names, "co_consts": consts}
-    if hasattr(code, "co_qualname"):  # Python 3.11 and later
-        changes["co_qualname"] = code.co_qualname
-    return code.replace(**changes)
+    return code.replace(co_names=code.co_names, co_consts=consts, co_qualname=code.co_qualname)
 
 
 def names_in(code):

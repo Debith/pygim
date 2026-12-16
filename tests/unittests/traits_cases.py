@@ -33,7 +33,7 @@ import traits_callspace
 
 M = __name__  # the module the traits below live in, as compose()'s messages name it
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "design" / "traits_cases.md"
-RENDERED_ON = (3, 12)  # the expected values depend on the Python (co_qualname is 3.11's): the page is rendered on this one
+RENDERED_ON = (3, 12)  # the expected values depend on the Python: the page is rendered on this one
 
 
 # ── what a cell can hold, besides a plain value ─────────────────────────────────────────────────
@@ -358,7 +358,6 @@ CODE_BUILDER = Table(
     notes=("`code` is the named function's code object; `result.inner` is the code object nested in its "
            "constants (a lambda); `original.co_names` is the code passed in, after build() — a code object "
            "is never changed.",
-           "co_qualname exists from Python 3.11; on 3.9 and 3.10 the qualified-name columns are not checked.",
            "Besides these literal expectations, every row but `source_not_the_owner` and "
            "`other_class_private_chained` is checked against Python's own compiler: the method's source "
            "compiled inside a class named like the last target must give the same names."),
@@ -534,8 +533,6 @@ LIMITS = (
     "can move) and compose()'s two traits (three member kinds); the one-step and one-trait models cover the rest.",
     "A trait member written in C++ (the quantity traits to come), composing into a pybind11 class or a class with a "
     "metaclass other than Enum's, and composing from several threads have no model.",
-    "On Python 3.9 the frozen slots dataclass target is excluded (dataclass(slots=True) is 3.10's); before 3.11 a "
-    "code object has no co_qualname, so qualified names are not compared there.",
     "One-input comparisons explain one input's effect from a baseline; the counts above them are the coverage, "
     "interactions included.",
     "The native product of utils/python_names.h is called and branch-measured only by "

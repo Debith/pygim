@@ -798,8 +798,6 @@ The expected results are Python's own rule, enum._is_dunder; the test also check
 
 `code` is the named function's code object; `result.inner` is the code object nested in its constants (a lambda); `original.co_names` is the code passed in, after build() — a code object is never changed.
 
-co_qualname exists from Python 3.11; on 3.9 and 3.10 the qualified-name columns are not checked.
-
 Besides these literal expectations, every row but `source_not_the_owner` and `other_class_private_chained` is checked against Python's own compiler: the method's source compiled inside a class named like the last target must give the same names.
 
 | code | steps[0].source | steps[0].target | steps[1].source | steps[1].target | result.co_names | result.co_qualname | result.inner.co_names | result.inner.co_qualname | original.co_names | case |
@@ -888,6 +886,5 @@ Besides these literal expectations, every row but `source_not_the_owner` and `ot
 - Expectations for the inputs Python's compiler cannot take (a name or class name that is not an identifier, a qualified name its class does not own) come from the written contract, and the cases say so.
 - Two models are reductions, said in their notes: CodeBuilder's two-step chains (one template, the names a step can move) and compose()'s two traits (three member kinds); the one-step and one-trait models cover the rest.
 - A trait member written in C++ (the quantity traits to come), composing into a pybind11 class or a class with a metaclass other than Enum's, and composing from several threads have no model.
-- On Python 3.9 the frozen slots dataclass target is excluded (dataclass(slots=True) is 3.10's); before 3.11 a code object has no co_qualname, so qualified names are not compared there.
 - One-input comparisons explain one input's effect from a baseline; the counts above them are the coverage, interactions included.
 - The native product of utils/python_names.h is called and branch-measured only by tests/static/run_python_names_callspace.py, which needs GCC 16 (-freflection); every build proves the same product at compile time. Branch coverage of the pybind11 adapters (traits/adapter/compose.h, traits/adapter/code_builder.h) is not measured. utils/core_utils.h keeps authored tables only.

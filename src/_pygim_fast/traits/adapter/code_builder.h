@@ -7,14 +7,14 @@
 //           return (lambda: self.__secret)()     # the lambda's co_names: ('_Trait__secret',)
 //
 //   code = CodeBuilder(Trait.nested.__code__).reown(Trait, Target).build()
-//   code.co_qualname                -> 'Target.nested'                    (Python 3.11 and later)
+//   code.co_qualname                -> 'Target.nested'
 //   code.co_consts[1].co_names      -> ('_Target__secret',)               the nested lambda, rebuilt too
 //   code.co_consts[1].co_qualname   -> 'Target.nested.<locals>.<lambda>'
 //   Trait.nested.__code__           -> unchanged: a code object never changes; build() makes a new one
 //
 // What is rewritten, in the code and in every code object nested in its constants:
 //   co_names     — the attribute and global names, each moved by the rules' respelt()
-//   co_qualname  — moved by the rules' requalified(), where the Python has it (3.11 and later)
+//   co_qualname  — moved by the rules' requalified()
 // The rules are utils/python_names.h's Reowning, kept apart from the builder: a builder is one code
 // object, and reads them. A nested code object (a lambda, an inner def, a generator expression) gets
 // its own builder, reading the same rules — code objects never change, so a new nested one means a
@@ -112,13 +112,9 @@ private:
         return mapped(code_object::field(m_code, code_object::co_consts()), &CodeBuilder::built_if_code);
     }
 
-    /// co_qualname after every step: 'Trait.f' is 'Target.f'. Nothing before Python 3.11, where a code
-    /// object has none (the function carries its qualified name, and compose() moves that).
+    /// co_qualname after every step: 'Trait.f' is 'Target.f'.
     py::object moved_qualname() const {
-        if constexpr (code_object::has_qualname)
-            return requalified(code_object::field(m_code, code_object::co_qualname()));
-        else
-            return {};
+        return requalified(code_object::field(m_code, code_object::co_qualname()));
     }
 
     /// `name` after every step, in order: the same object when no step moves it, a new str when one does.

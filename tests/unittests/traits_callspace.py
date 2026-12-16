@@ -44,7 +44,6 @@ from pygim import utils
 from pygim.traits import CodeBuilder, compose, traits_of
 
 GENERATED = __name__ + ".generated"  # the module every class made here says it comes from
-HAS_QUALNAME = sys.version_info >= (3, 11)  # co_qualname is Python 3.11's
 
 # ── CodeBuilder ──────────────────────────────────────────────────────────────────────────────────
 
@@ -159,7 +158,7 @@ def _shape(code):
     """What build() promises about a tree: each code object's names and qualified name."""
     tree = list(_codes(code))
     return {"co_names": [list(c.co_names) for c in tree],
-            "co_qualname": [c.co_qualname for c in tree] if HAS_QUALNAME else None}
+            "co_qualname": [c.co_qualname for c in tree]}
 
 
 def _rest(code):
@@ -196,7 +195,7 @@ def expected_build(template, name, owner, steps):
     original = compiled_method(template, name, owner)
     tree = list(_codes(original))
     shape = {"co_names": [[_moved(n, steps) for n in c.co_names] for c in tree],
-             "co_qualname": [_requalified(c.co_qualname, steps) for c in tree] if HAS_QUALNAME else None}
+             "co_qualname": [_requalified(c.co_qualname, steps) for c in tree]}
     return {"tree": shape, "rest unchanged": True, "original unchanged": True, "built twice, equal": True}, "compiler"
 
 
@@ -313,17 +312,12 @@ OVERRIDE = Atoms("override", (False, True), why="both")
 TRAIT_CLASS_NAMES = ("TraitA", "TraitB")  # the trait in each position
 
 
-def _needs_slots(arguments):
-    return arguments["target"] == "frozen slots dataclass" and sys.version_info < (3, 10)
-
-
 def _slots_super(arguments):
     traits = [t for k, t in arguments.items() if k.startswith("trait") and isinstance(t, tuple)]
     return arguments["target"] == "frozen slots dataclass" and any(t[1] == "super" for t in traits)
 
 
 TRAIT_EXCLUSIONS = (
-    Exclusion("dataclass(slots=True) is Python 3.10's", _needs_slots),
     Exclusion("Python itself cannot answer: zero-argument super() written in a slots dataclass raises TypeError "
               "(CPython gh-90562), so the member written there is no oracle", _slots_super),
 )

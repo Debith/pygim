@@ -152,8 +152,8 @@ def compiler_spelling(class_name, name):
 @functools.lru_cache(maxsize=None)
 def compiler_qualname(class_name, tail):
     """The qualified name of the innermost code in template `tail`, compiled in ``class <class_name>:``
-    — or None when it cannot be asked (not an identifier, not a template, Python before 3.11)."""
-    if not _identifier(class_name) or tail not in QUALNAME_TEMPLATES or sys.version_info < (3, 11):
+    — or None when it cannot be asked (not an identifier, not a template)."""
+    if not _identifier(class_name) or tail not in QUALNAME_TEMPLATES:
         return None
     indented = "\n".join("    " + line for line in QUALNAME_TEMPLATES[tail].splitlines())
     codes = list(_codes(compile(f"class {class_name}:\n{indented}\n", "<oracle>", "exec", dont_inherit=True)))
