@@ -8,8 +8,11 @@ module = "utils"
 # core/primitives/timestamp.h and core/primitives/quick_timer.h the same way, and instantiates
 # core/primitives/parallel.h's pools so every system's build compiles them (code the module never
 # calls).
+# tests/static/rng_proofs.cpp proves kernel/rng/'s generators against their published numbers and
+# core/primitives/ids.h's new ids against a known source of numbers.
 sources = [
   "bindings.cpp",
   "../../../tests/static/platform_proofs.cpp",
   "../../../tests/static/time_and_threads_proofs.cpp",
+  "../../../tests/static/rng_proofs.cpp",
 ]

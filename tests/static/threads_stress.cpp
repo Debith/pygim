@@ -1,6 +1,6 @@
 // tests/static/threads_stress.cpp — the pool every thread of a process shares
-// (core/primitives/parallel.h), driven hard under ThreadSanitizer, or AddressSanitizer with
-// UndefinedBehaviorSanitizer.
+// (core/primitives/parallel.h) and the random numbers every thread draws (kernel/rng/), driven
+// hard under ThreadSanitizer, or AddressSanitizer with UndefinedBehaviorSanitizer.
 //
 // Built and run by run_threads_stress.py, once per sanitizer; CI's threads-stress job runs it on
 // every pull request. Each part prints one line and the process exits 0 when every part held; a
@@ -20,6 +20,11 @@
 //             ticket has left the body before the exception reaches the caller
 //   starved   a child that may start no thread at all: for_each runs on the caller, task_pool's
 //             run_here too, and ordered_pool's run_all says it could not start
+//   rng       kernel/rng/: AVX2 gives the scalar path's numbers at every length and split; a seed's
+//             bulk fill is the same numbers at 1, 2 and 8 threads and however the calls split it;
+//             eight threads making ids at once make no id twice
+//   rngfork   a forked child draws numbers its parent never draws: it seeds again, so it
+//             cannot repeat the ids its parent makes next
 //
 // A part that hangs is a failure too: each runs under an alarm.
 
@@ -37,13 +42,18 @@
 #include <cstring>
 #include <optional>
 #include <random>
+#include <set>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
 #include <thread>
 #include <vector>
 
+#include "../../src/_pygim_fast/core/primitives/ids.h"
 #include "../../src/_pygim_fast/core/primitives/parallel.h"
+#include "../../src/_pygim_fast/kernel/rng/lanes.h"
+#include "../../src/_pygim_fast/kernel/rng/sources.h"
 
 namespace {
 
@@ -283,6 +293,79 @@ bool starved() {
     return ok;
 }
 
+bool rng() {
+    bool ok = true;
+    // AVX2 against the scalar path: every length up to 300 and a long one, each fill split in two.
+    for (std::size_t n : {std::size_t{0}, std::size_t{1}, std::size_t{31}, std::size_t{32}, std::size_t{33}, std::size_t{300}, std::size_t{100'003}}) {
+        for (std::size_t cut : {std::size_t{0}, n / 3, n}) {
+            auto vector = pygim::rng::lanes<16>::from_seed(11);
+            auto scalar = pygim::rng::lanes<16>::from_seed(11);
+            std::vector<std::uint64_t> a(n), b(n);
+            vector.fill(a.data(), cut);
+            vector.fill(a.data() + cut, n - cut);
+            scalar.fill_scalar(b.data(), n);
+            ok &= a == b;
+        }
+    }
+    const bool vector_same = ok;
+    // A seed's bulk fill: three and a bit blocks, one thread, against 2 and 8 threads and odd splits.
+    const std::size_t n = 3 * pygim::rng::seeded_blocks::block_size + 12'345;
+    std::vector<std::uint64_t> one(n);
+    pygim::rng::seeded_blocks(9).fill(one, 1);
+    for (unsigned threads : {2u, 8u}) {
+        std::vector<std::uint64_t> many(n);
+        pygim::rng::seeded_blocks(9).fill(many, threads);
+        ok &= many == one;
+        std::vector<std::uint64_t> split(n);
+        pygim::rng::seeded_blocks source(9);
+        for (std::size_t at = 0, step = 777; at < n; at += step, step = step * 3 + 1)
+            source.fill(std::span(split).subspan(at, std::min(step, n - at)), threads);
+        ok &= split == one && source.position() == n;
+    }
+    // Eight threads making ids at once.
+    constexpr int threads = 8, each = 20'000;
+    std::vector<std::vector<pygim::primitives::uuid>> made(threads);
+    {
+        std::vector<std::thread> crew;
+        for (int t = 0; t < threads; ++t)
+            crew.emplace_back([&, t] { for (int i = 0; i < each; ++i) made[t].push_back(pygim::primitives::uuid::make()); });
+        for (auto& th : crew) th.join();
+    }
+    std::set<pygim::primitives::uuid> all;
+    for (const auto& m : made) all.insert(m.begin(), m.end());
+    ok &= all.size() == std::size_t{threads} * each;
+    std::printf("rng %s (avx2 %s)\n", ok ? "the same numbers every way, and no id twice" : "DIFFERED",
+                pygim::rng::cpu_has_avx2() ? (vector_same ? "matched" : "DIFFERED") : "absent");
+    return ok;
+}
+
+bool rng_fork() {
+    std::array<std::uint64_t, 64> before{}, parent{}, child{};
+    pygim::rng::fresh::take(before);   // the parent's table is full before the fork
+    int pipe_ends[2];
+    if (::pipe(pipe_ends) != 0) return false;
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        pygim::rng::fresh::take(child);
+        const bool wrote = ::write(pipe_ends[1], child.data(), sizeof child) == static_cast<ssize_t>(sizeof child);
+        ::_exit(wrote ? 0 : 1);
+    }
+    pygim::rng::fresh::take(parent);
+    ::close(pipe_ends[1]);
+    std::size_t got = 0;
+    for (ssize_t r; got < sizeof child && (r = ::read(pipe_ends[0], reinterpret_cast<char*>(child.data()) + got, sizeof child - got)) > 0;)
+        got += static_cast<std::size_t>(r);
+    ::close(pipe_ends[0]);
+    int status = 0;
+    ::waitpid(pid, &status, 0);
+    const std::set<std::uint64_t> drawn(parent.begin(), parent.end());
+    bool shared = false;
+    for (std::uint64_t x : child) shared |= drawn.count(x) != 0;
+    const bool ok = got == sizeof child && WIFEXITED(status) && WEXITSTATUS(status) == 0 && !shared;
+    std::printf("rngfork %s\n", ok ? "the child drew none of the numbers its parent drew next" : "THE CHILD REPEATED ITS PARENT");
+    return ok;
+}
+
 }  // namespace
 
 // Every part, or those named on the command line.
@@ -299,6 +382,8 @@ int main(int argc, char** argv) {
     part("tasks", 60, tasks);
     part("caller", 60, caller_throws);
     part("starved", 60, starved);
+    part("rng", 300, rng);
+    part("rngfork", 60, rng_fork);
     std::printf("%s\n", ok ? "every part held" : "a part failed");
     return ok ? 0 : 1;
 }

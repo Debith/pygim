@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2] / "src" / "_pygim_fast"
 # CI removes src/ before running the suite against the installed package: this
 # is a source-tree check, so it skips there rather than fail.
 pytestmark = pytest.mark.skipif(not ROOT.is_dir(), reason="source tree not present (testing the installed package)")
-CORE = sorted(ROOT.glob("mapping/*.h")) + sorted(ROOT.glob("platform/**/*.h")) + sorted(ROOT.glob("core/primitives/**/*.h")) + [
+CORE = sorted(ROOT.glob("mapping/*.h")) + sorted(ROOT.glob("kernel/**/*.h")) + sorted(ROOT.glob("core/primitives/**/*.h")) + [
     ROOT / "utils" / "hash.h",
     ROOT / "utils" / "memory.h",
     ROOT / "pathlike" / "core.h",
@@ -35,11 +35,11 @@ def _code(header):
 
 def matches_outside(root, pattern, exempt=()):
     """Each match of `pattern` in the code of a header or source under `root` (line comments left
-    out), outside platform/, third_party/ and the `exempt` files, as "file:line" under `root`."""
+    out), outside kernel/platform/, third_party/ and the `exempt` files, as "file:line" under `root`."""
     found = []
     for file in sorted([*root.rglob("*.h"), *root.rglob("*.cpp")]):
         relative = file.relative_to(root).as_posix()
-        if "third_party" in file.parts or relative.startswith("platform/") or relative in exempt:
+        if "third_party" in file.parts or relative.startswith("kernel/platform/") or relative in exempt:
             continue
         text = _code(file)
         found += [f"{relative}:{text.count(chr(10), 0, m.start()) + 1}" for m in pattern.finditer(text)]
@@ -60,7 +60,33 @@ def test_core_headers_include_only_core():
             assert "adapter/" not in inc and "bindings" not in inc, f"{header.relative_to(ROOT)} includes {inc}"
 
 
-# Every conditional on the operating system outside src/_pygim_fast/platform/, the boundary the
+# The kernel is the lowest layer: the platform's calls and the random numbers, C++ only, which
+# core sits on (Debith, 2026-12-13: "kernel level means lowest level and core sits on top of it").
+# A kernel header includes the standard library, the system's headers and other kernel headers,
+# never one above it.
+def kernel_reaches_up(root):
+    """Each include in a header under `root`/kernel/ that leaves the kernel, as "file: include"."""
+    found = []
+    for header in sorted((root / "kernel").rglob("*.h")):
+        for inc in re.findall(r'#\s*include\s*"([^"]+)"', _code(header)):
+            target = (header.parent / inc).resolve()
+            if not target.is_relative_to((root / "kernel").resolve()):
+                found.append(f"{header.relative_to(root).as_posix()}: {inc}")
+    return found
+
+
+def test_the_kernel_check_finds_what_it_is_for(tmp_path):
+    (tmp_path / "kernel" / "rng").mkdir(parents=True)
+    (tmp_path / "kernel" / "rng" / "a.h").write_text('#include "../platform/process.h"\n#include "../../core/primitives/duration.h"\n')
+    assert kernel_reaches_up(tmp_path) == ["kernel/rng/a.h: ../../core/primitives/duration.h"]
+
+
+def test_the_kernel_includes_nothing_above_it():
+    found = kernel_reaches_up(ROOT)
+    assert found == [], "a kernel header includes a layer above it: the kernel is the lowest layer:\n" + "\n".join(found)
+
+
+# Every conditional on the operating system outside src/_pygim_fast/kernel/platform/, the boundary the
 # system's rules and calls belong behind (docs/design/platform_boundary.md): 14 on main before
 # the boundary, in five files — pathlike's path text and native rules, the ODBC headers and driver
 # loading, the memory probes. None is left: a new one fails here, and belongs behind the boundary.
@@ -70,34 +96,34 @@ OS_MACRO = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b.*\b(?:_WIN32|_W
 
 
 def test_the_os_check_finds_what_it_is_for(tmp_path):
-    (tmp_path / "platform").mkdir()
-    (tmp_path / "platform" / "native.h").write_text("#ifdef _WIN32\n#endif\n")
+    (tmp_path / "kernel" / "platform").mkdir(parents=True)
+    (tmp_path / "kernel" / "platform" / "native.h").write_text("#ifdef _WIN32\n#endif\n")
     (tmp_path / "a.h").write_text("int x;\n#if defined(__APPLE__)\n#endif\n#ifdef _MSC_VER\n#endif\n")
     assert matches_outside(tmp_path, OS_MACRO) == ["a.h:2"]
 
 
 def test_the_operating_system_is_asked_only_behind_the_platform_boundary():
     found = matches_outside(ROOT, OS_MACRO)
-    assert found == [], "a conditional on the operating system outside platform/: put the system's rules and calls behind the boundary:\n" + "\n".join(found)
+    assert found == [], "a conditional on the operating system outside kernel/platform/: put the system's rules and calls behind the boundary:\n" + "\n".join(found)
 
 
 # A branch on a platform value is the same conditional in another spelling: `if constexpr
 # (platform::some_flag)` lets a component pick the system's rule itself, where the one sanctioned form
-# is a class per system chosen once by the family (platform/native.h). Five of them sat in
+# is a class per system chosen once by the family (kernel/platform/native.h). Five of them sat in
 # pathlike's path text and the platform's own files header until 2026-11-08.
 PLATFORM_BRANCH = re.compile(r"\bif\s*(?:constexpr\s*)?\(\s*!?\s*platform::")
 
 
 def test_the_platform_branch_check_finds_what_it_is_for(tmp_path):
-    (tmp_path / "platform").mkdir()
-    (tmp_path / "platform" / "files.h").write_text("if constexpr (platform::x) {}\n")
+    (tmp_path / "kernel" / "platform").mkdir(parents=True)
+    (tmp_path / "kernel" / "platform" / "files.h").write_text("if constexpr (platform::x) {}\n")
     (tmp_path / "a.h").write_text("using t = std::conditional_t<platform::native == platform::family::windows, W, P>;\nif constexpr (!platform::x) {}\nif (platform::y) {}\n")
     assert matches_outside(tmp_path, PLATFORM_BRANCH) == ["a.h:2", "a.h:3"]
 
 
 def test_no_behaviour_branches_on_the_platform_outside_the_boundary():
     found = matches_outside(ROOT, PLATFORM_BRANCH)
-    assert found == [], "a branch on a platform value outside platform/: give each system its class and let the family choose it once:\n" + "\n".join(found)
+    assert found == [], "a branch on a platform value outside kernel/platform/: give each system its class and let the family choose it once:\n" + "\n".join(found)
 
 
 # Timing code takes its clock (#264): only core/primitives/timestamp.h reads std::chrono's clocks, in
@@ -109,9 +135,9 @@ CLOCK_HOME = ("core/primitives/timestamp.h",)
 
 
 def test_the_clock_check_finds_what_it_is_for(tmp_path):
-    for folder in ("platform", "core/primitives"):
+    for folder in ("kernel/platform", "core/primitives"):
         (tmp_path / folder).mkdir(parents=True)
-    (tmp_path / "platform" / "clocks.h").write_text("auto t = std::chrono::steady_clock::now();\n")
+    (tmp_path / "kernel" / "platform" / "clocks.h").write_text("auto t = std::chrono::steady_clock::now();\n")
     (tmp_path / "core" / "primitives" / "timestamp.h").write_text("auto t = std::chrono::system_clock::now();\n")
     (tmp_path / "a.h").write_text("auto t = std::chrono::steady_clock::now();\n")
     (tmp_path / "b.h").write_text("// std::chrono::steady_clock, named in a comment only\nusing d = std::chrono::nanoseconds;\n")
@@ -154,8 +180,8 @@ def test_a_length_of_time_is_spelt_by_the_duration_primitive():
     assert found == [], "a std::chrono length outside the time primitives: use pygim::primitives::duration and its literals (20_us, 1_min):\n" + "\n".join(found)
 
 
-# Inside the boundary: each system's calls are a class in a folder of its own — platform/posix/,
-# linux/, macos/, windows/ — and never ask which system they run on; a header directly in platform/
+# Inside the boundary: each system's calls are a class in a folder of its own — kernel/platform/posix/,
+# linux/, macos/, windows/ — and never ask which system they run on; a header directly in kernel/platform/
 # asks once, in the one #if chain that picks the running system's class (an #elif continues it).
 SYSTEM_FOLDERS = ("posix", "linux", "macos", "windows")
 OS_ASK = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef)\b.*\b(?:_WIN32|_WIN64|__APPLE__|__linux__|__unix__|__FreeBSD__)\b", re.M)
@@ -175,10 +201,10 @@ def test_the_platform_check_finds_what_it_is_for(tmp_path):
 
 
 def test_inside_the_boundary_a_header_asks_once_and_a_systems_own_file_never():
-    asks = platform_asks(ROOT / "platform")
+    asks = platform_asks(ROOT / "kernel" / "platform")
     in_a_system = {f: n for f, n in asks.items() if f.split("/")[0] in SYSTEM_FOLDERS and n}
     more_than_once = {f: n for f, n in asks.items() if "/" not in f and n > 1}
-    assert any(f.split("/")[0] in SYSTEM_FOLDERS for f in asks), "no system's folder under platform/"
+    assert any(f.split("/")[0] in SYSTEM_FOLDERS for f in asks), "no system's folder under kernel/platform/"
     assert not in_a_system, f"a system's own file asks which system it is: {in_a_system}"
     assert not more_than_once, f"a platform header asks more than once (one #if chain picks the class): {more_than_once}"
 

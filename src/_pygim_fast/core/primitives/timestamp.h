@@ -21,7 +21,7 @@
 //
 // CORE layer: pybind-free, and constexpr except for the operating-system clocks. The OS is read in
 // exactly three places, wall_clock::since_epoch(), monotonic_clock::since_epoch() and
-// thread_cpu_clock::since_epoch() (the last through platform/clocks.h); timing code elsewhere in pygim
+// thread_cpu_clock::since_epoch() (the last through kernel/platform/clocks.h); timing code elsewhere in pygim
 // takes one of these as its clock and never reads a clock itself (#264; utils/logging.h's ScopeLog,
 // the BCP profiler and the fetch benchmark too, which test_layering's
 // test_time_is_read_in_one_header holds). A timestamp's clock is part of its type, so a wall-clock
@@ -32,7 +32,7 @@
 #include <limits>
 #include <thread>
 
-#include "../../platform/clocks.h"
+#include "../../kernel/platform/clocks.h"
 #include "duration.h"
 
 namespace pygim::primitives {
@@ -63,7 +63,7 @@ public:
 /// The calling thread's CPU time: nanoseconds it has run, its waiting left out — what tells work
 /// that waits on a disk from work that computes. Its epoch is the thread's start, so only a
 /// difference read on one thread means anything. Windows reads the measuring clock instead (no
-/// waiting is seen there; platform/windows/clocks.h). About 500 ns a read on Linux: sample it, do
+/// waiting is seen there; kernel/platform/windows/clocks.h). About 500 ns a read on Linux: sample it, do
 /// not read it per item.
 class thread_cpu_clock {
 public:

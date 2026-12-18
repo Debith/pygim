@@ -7,7 +7,7 @@ import pytest
 
 import pygim
 
-NAMES = ["Duration", "Timestamp", "ManualTime", "QuickTimer", "Report", "TimerLap", "TimerSnapshot"]
+NAMES = ["Duration", "Timestamp", "ManualTime", "QuickTimer", "Report", "TimerLap", "TimerSnapshot", "Uuid", "Id"]
 
 
 @pytest.mark.parametrize("name", NAMES)

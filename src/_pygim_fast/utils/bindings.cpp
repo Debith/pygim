@@ -14,6 +14,7 @@
 #include "../core/primitives/duration.h"
 #include "../core/primitives/timestamp.h"
 #include "quick_timer_adapter.h"
+#include "ids_adapter.h"
 #include "../errors/adapter.h"
 #include "../mapping/dynamic_merge_map.h"
 
@@ -387,10 +388,14 @@ PYBIND11_MODULE(utils, m) {
     // given.
     pygim::adapter::bind_quick_timer(m);
 
+    // Random ids (core/primitives/ids.h): Uuid, the standard form databases store, and Id, every
+    // bit random, as wide as asked.
+    pygim::adapter::bind_ids(m);
+
     // Time and timing are primitives (core/primitives/), not utilities: this module makes their
     // Python types, and pygim exports them, `from pygim import Duration`. Each names pygim as its
     // home, so repr(type), help() and a traceback show pygim.Duration.
-    for (const char* name : {"Duration", "ManualTime", "Timestamp", "QuickTimer", "Report", "TimerLap", "TimerSnapshot"}) {
+    for (const char* name : {"Duration", "ManualTime", "Timestamp", "QuickTimer", "Report", "TimerLap", "TimerSnapshot", "Uuid", "Id"}) {
         m.attr(name).attr("__module__") = "pygim";
     }
 
