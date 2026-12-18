@@ -18,7 +18,7 @@ This example demonstrates:
 
 import pickle
 
-from pygim import Id, Uuid, mass_produce
+from pygim import Id, Uuid, mass_make
 from pygim.errors import ArgumentError, InvalidValueError
 
 # ----------------------------------------------------------------------------
@@ -33,9 +33,9 @@ key = Id(bits=1024)
 assert key.bits == 1024 and len(bytes(key)) == 128
 assert 0 <= int(key) < 1 << 1024
 
-batch = mass_produce(Id, 500, bits=256)
+batch = mass_make(Id, 500, bits=256)
 assert len(set(batch)) == 500 and {i.bits for i in batch} == {256}
-assert len(mass_produce(Id, 500, bits=256, into=bytes)) == 32 * 500
+assert len(mass_make(Id, 500, bits=256, into=bytes)) == 32 * 500
 
 # ----------------------------------------------------------------------------
 # 2. Read in from hex, bytes or an int: the width is the input's
@@ -89,3 +89,5 @@ except ArgumentError:                            # also a TypeError
     pass
 else:
     raise AssertionError("an Id reads hex text, bytes through from_bytes, ints through from_int")
+
+print("example_04_id OK")

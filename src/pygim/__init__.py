@@ -25,7 +25,7 @@ _LAZY_EXPORTS = {
     "Uuid": ("pygim.utils", "Uuid"),
     "Id": ("pygim.utils", "Id"),
     # Many objects from one call: cls(*args) n times, or the class's own faster way.
-    "mass_produce": ("pygim.each", "mass_produce"),
+    "mass_make": ("pygim.each", "mass_make"),
     # Re-exported from the Python module (not the compiled extension directly)
     # so the top-level entry point shares its SQLAlchemy-URL translation.
     "DataStore": ("pygim.persistence", "DataStore"),

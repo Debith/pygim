@@ -32,7 +32,7 @@ for f in docs/examples/*/example_*.py; do python "$f" || break; done
 | factory | [example_01_basic_factory.py](factory/example_01_basic_factory.py) | Name-to-creator mapping, decorator registration, creation with arguments, override semantics, `use_module` plugin loading |
 | factory | [example_02_interface_enforcement.py](factory/example_02_interface_enforcement.py) | Factories that validate every product against an interface at creation time |
 | each | [example_01_broadcasting.py](each/example_01_broadcasting.py) | Broadcasting attribute reads and method calls over any iterable, argument forwarding, the dunder guard rail |
-| each | [example_02_mass_produce.py](each/example_02_mass_produce.py) | `from pygim import mass_produce`: n objects of any class from one call with its arguments, random ids as a list or as bytes, the `__mass_produce__` hook, what it refuses |
+| each | [example_02_mass_make.py](each/example_02_mass_make.py) | `from pygim import mass_make`: n objects of any class from one call with its arguments, random ids as a list or as bytes, the `__massmake__` hook, what it refuses |
 | pathlike | [example_01_read_a_config.py](pathlike/example_01_read_a_config.py) | One call from a path to native Python objects |
 | pathlike | [example_02_typed_files.py](pathlike/example_02_typed_files.py) | `.engine` naming the decoding library (rapidyaml/simdjson/toml++); `yamlpath`/`jsonpath`/`tomlpath` types mirroring it through pins and derived paths |
 | pathlike | [example_03_pathlib_parity.py](pathlike/example_03_pathlib_parity.py) | os.PathLike integration, name components, `/` composition |

@@ -1,10 +1,10 @@
 #pragma once
-// each/mass_produce.h — pygim.mass_produce(cls, n, *args, into=list, **kwargs): n objects from one
-// call (docs/design/mass_produce.md).
+// each/mass_make.h — pygim.mass_make(cls, n, *args, into=list, **kwargs): n objects from one
+// call (docs/design/mass_make.md).
 //
-//     mass_produce(Order, 1000, "EUR")          [Order("EUR"), …], 1000 calls
-//     mass_produce(Uuid, 1000)                  Uuid's own way, its __mass_produce__ hook
-//     mass_produce(Uuid, 1000, into=bytes)      the same hook, writing 16 000 bytes
+//     mass_make(Order, 1000, "EUR")          [Order("EUR"), …], 1000 calls
+//     mass_make(Uuid, 1000)                  Uuid's own way, its __massmake__ hook
+//     mass_make(Uuid, 1000, into=bytes)      the same hook, writing 16 000 bytes
 //
 // The loop is C's, so each call costs the class and nothing for the bytecode around it. The hook is
 // the class's own, never an inherited one: it makes the class it was written for.
@@ -22,7 +22,7 @@ namespace pygim::adapter {
 namespace mass_detail {
 namespace py = pybind11;
 
-inline constexpr const char* hook_name = "__mass_produce__";
+inline constexpr const char* hook_name = "__massmake__";
 
 inline std::string type_name(const py::handle& h) { return py::str(py::type::of(h).attr("__name__")); }
 inline bool is_type(const py::handle& h, PyTypeObject& type) { return h.ptr() == reinterpret_cast<PyObject*>(&type); }
@@ -30,7 +30,7 @@ inline bool is_type(const py::handle& h, PyTypeObject& type) { return h.ptr() ==
 /// How many: an int of 0 or more.
 inline py::ssize_t count_of(const py::object& n) {
     if (!PyIndex_Check(n.ptr()))
-        errors::raise(&errors::table::argument_error, "mass_produce() takes a count, an int, not " + type_name(n));
+        errors::raise(&errors::table::argument_error, "mass_make() takes a count, an int, not " + type_name(n));
     const py::ssize_t count = PyNumber_AsSsize_t(n.ptr(), PyExc_OverflowError);
     if (count == -1 && PyErr_Occurred()) {
         py::error_already_set e;
@@ -81,10 +81,10 @@ inline py::list call_many(const py::object& cls, py::ssize_t n, const py::args& 
     return out;
 }
 
-inline py::object mass_produce(const py::object& cls, const py::object& n, const py::args& args, const py::object& into,
+inline py::object mass_make(const py::object& cls, const py::object& n, const py::args& args, const py::object& into,
                                const py::kwargs& kwargs) {
     if (!PyCallable_Check(cls.ptr()))
-        errors::raise(&errors::table::argument_error, "mass_produce() takes a class or another callable, not " + type_name(cls));
+        errors::raise(&errors::table::argument_error, "mass_make() takes a class or another callable, not " + type_name(cls));
     const py::ssize_t count = count_of(n);
     if (!is_type(into, PyList_Type) && !is_type(into, PyBytes_Type)) {
         py::list options;
@@ -95,20 +95,20 @@ inline py::object mass_produce(const py::object& cls, const py::object& n, const
     if (const py::object hook = own_hook(cls); !hook.is_none()) return hook(count, *args, py::arg("into") = into, **kwargs);
     if (is_type(into, PyBytes_Type))
         errors::raise(&errors::table::argument_error,
-                      "into=bytes needs a class whose own __mass_produce__ writes them, and " + std::string(py::repr(cls)) + " has none");
+                      "into=bytes needs a class whose own __massmake__ writes them, and " + std::string(py::repr(cls)) + " has none");
     return call_many(cls, count, args, kwargs);
 }
 }  // namespace mass_detail
 
-inline void bind_mass_produce(pybind11::module_& m) {
+inline void bind_mass_make(pybind11::module_& m) {
     namespace py = pybind11;
     // cls and n are unnamed here, so a class may take keywords of those names.
-    m.def("mass_produce", &mass_detail::mass_produce, py::arg(), py::arg(),
+    m.def("mass_make", &mass_detail::mass_make, py::arg(), py::arg(),
           py::arg("into") = py::reinterpret_borrow<py::object>(reinterpret_cast<PyObject*>(&PyList_Type)),
-          "mass_produce(cls, n, /, *args, into=list, **kwargs)\n\n"
-          "n new objects, each cls(*args, **kwargs), as a list. A class that defines __mass_produce__\n"
+          "mass_make(cls, n, /, *args, into=list, **kwargs)\n\n"
+          "n new objects, each cls(*args, **kwargs), as a list. A class that defines __massmake__\n"
           "itself makes them its own way; into=bytes asks such a class for their bytes end to end.");
-    m.attr("mass_produce").attr("__module__") = "pygim";
+    m.attr("mass_make").attr("__module__") = "pygim";
 }
 
 }  // namespace pygim::adapter

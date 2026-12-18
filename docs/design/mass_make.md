@@ -2,16 +2,16 @@
 
 Status: decided and built 2026-12-14 · Owner: Debith
 
-`mass_produce(cls, n)` makes `n` objects by calling `cls` n times and returns them as a list. It
+`mass_make(cls, n)` makes `n` objects by calling `cls` n times and returns them as a list. It
 works for any callable. A class with a faster way to make many of itself says so with a hook,
-`__mass_produce__`, and `mass_produce` uses it.
+`__massmake__`, and `mass_make` uses it.
 
 ```python
-from pygim import Id, Uuid, mass_produce
+from pygim import Id, Uuid, mass_make
 
-ids = mass_produce(Uuid, 1000)                          # a list of 1000 new ids
-wide = mass_produce(Id, 500, bits=256)                  # bits goes to Id
-column = mass_produce(Uuid, 1_000_000, into=bytes)      # 16 000 000 bytes, end to end
+ids = mass_make(Uuid, 1000)                          # a list of 1000 new ids
+wide = mass_make(Id, 500, bits=256)                  # bits goes to Id
+column = mass_make(Uuid, 1_000_000, into=bytes)      # 16 000 000 bytes, end to end
 ```
 
 It began as `Uuid.many(1000)`. Debith, 2026-12-14: "Can this be like a map like function? […] Then
@@ -21,15 +21,15 @@ it could be used for mass creation of any kind of objects?"
 
 | Given | When | Then |
 |---|---|---|
-| a Python class `Particle(x, y, mass=1.0)` | `mass_produce(Particle, 1000, 0.0, 0.0, mass=2.5)` | 1000 separate particles, each `Particle(0.0, 0.0, mass=2.5)` |
-| `Uuid`, which has a hook | `mass_produce(Uuid, 1000)` | 1000 different version 4 ids |
-| the same | `mass_produce(Uuid, 1000, into=bytes)` | 16 000 bytes; every 16 are one version 4 id |
-| `class OrderId(Uuid)` with its own `__init__` | `mass_produce(OrderId, 10)` | ten `OrderId`s, each `__init__` run |
-| a class whose fourth call raises `LookupError` | `mass_produce(cls, 10)` | that `LookupError`; the three made are freed |
+| a Python class `Particle(x, y, mass=1.0)` | `mass_make(Particle, 1000, 0.0, 0.0, mass=2.5)` | 1000 separate particles, each `Particle(0.0, 0.0, mass=2.5)` |
+| `Uuid`, which has a hook | `mass_make(Uuid, 1000)` | 1000 different version 4 ids |
+| the same | `mass_make(Uuid, 1000, into=bytes)` | 16 000 bytes; every 16 are one version 4 id |
+| `class OrderId(Uuid)` with its own `__init__` | `mass_make(OrderId, 10)` | ten `OrderId`s, each `__init__` run |
+| a class whose fourth call raises `LookupError` | `mass_make(cls, 10)` | that `LookupError`; the three made are freed |
 
 ## The call
 
-`mass_produce(cls, n, /, *args, into=list, **kwargs)`
+`mass_make(cls, n, /, *args, into=list, **kwargs)`
 
 | Part | Meaning |
 |---|---|
@@ -42,16 +42,16 @@ it could be used for mass creation of any kind of objects?"
 - The same arguments go to every call, so a list passed in is shared by all the objects. That is
   what a loop calling `cls(*args)` does too.
 - `into` is the one word a class cannot take for itself. `functools.partial(cls, into=x)` passes it.
-- `set(mass_produce(Uuid, n))` makes any other container, so `into` has no value for one.
+- `set(mass_make(Uuid, n))` makes any other container, so `into` has no value for one.
 
 ### One call, followed
 
 ```text
-mass_produce(Uuid, 1000)
+mass_make(Uuid, 1000)
   cls callable?                 no  -> ArgumentError
   n an int, 0 or more?          no  -> ArgumentError / InvalidValueError
   into list or bytes?           no  -> GimOptionError
-  Uuid's own __mass_produce__?  yes -> return Uuid.__mass_produce__(1000, into=list)
+  Uuid's own __massmake__?  yes -> return Uuid.__massmake__(1000, into=list)
                                 no, into=bytes -> ArgumentError
                                 no  -> call cls(*args, **kwargs) n times into a list
 ```
@@ -67,11 +67,11 @@ empty slots. Ctrl-C stops a long loop.
 ```python
 class Row:
     @staticmethod
-    def __mass_produce__(n, *args, into, **kwargs):
+    def __massmake__(n, *args, into, **kwargs):
         ...                                             # return what `into` asks for
 ```
 
-`mass_produce` checks `cls`, `n` and `into`, then returns what the hook returns, unchecked. The
+`mass_make` checks `cls`, `n` and `into`, then returns what the hook returns, unchecked. The
 hook's side of the contract:
 
 - it returns `n` new objects in a list, or for `into=bytes` their bytes end to end;
@@ -79,25 +79,26 @@ hook's side of the contract:
 - it always gets `into`, and raises for one it does not make. Its error reaches the caller unchanged.
 
 **Only the class's own hook counts, never an inherited one.** `Uuid`'s hook makes `Uuid`s. Were it
-inherited, `mass_produce(OrderId, 1000)` for a Python `class OrderId(Uuid)` would return a thousand
+inherited, `mass_make(OrderId, 1000)` for a Python `class OrderId(Uuid)` would return a thousand
 plain `Uuid`s and skip `OrderId.__init__`. A subclass that has no hook of its own is called n times,
 which is slower and always right.
 
 A hook takes the arguments it has a use for. `Uuid`'s takes none and `Id`'s only `bits`: many new ids
-read no value, so `mass_produce(Uuid, 3, text)` raises a `TypeError` instead of reading one id three
+read no value, so `mass_make(Uuid, 3, text)` raises a `TypeError` instead of reading one id three
 times.
 
 **`into=bytes` needs a hook.** Without one it raises `ArgumentError`. Joining `bytes(obj)` instead
 would be a trap: `bytes(5)` is five zero bytes, not the number 5.
 
 Python reserves `__*__` names for itself. numpy's `__array__` and pygim's `__gim__` use the form all
-the same, and Debith chose it here (2026-12-14: "`__mass_produce__`").
+the same. Debith chose `__mass_produce__` on 2026-12-14 and shortened both names on 2026-12-18:
+"`__mass_produce__` -> `__massmake__` and mass_produce to mass_make".
 
 ## What it costs
 
 ns per object on Python 3.12 (AMD Ryzen 7 5800X, the fastest of 9 runs of 1000 objects):
 
-| Class | `[cls() for _ in range(n)]` | `mass_produce(cls, n)` |
+| Class | `[cls() for _ in range(n)]` | `mass_make(cls, n)` |
 |---|---:|---:|
 | `object` | 33 | 17 |
 | Python class with `__init__` | 81 | 66 |
@@ -116,17 +117,17 @@ here.
 
 | Question | Chosen | Instead of |
 |---|---|---|
-| Name | `mass_produce` | `many`, an adjective that does not say what happens; `make`, `replicate`, `bulk` |
-| Home | top level, `from pygim import mass_produce`, built in the `each` extension | an extension of its own |
+| Name | `mass_make`, hook `__massmake__` | `many`, an adjective that does not say what happens; `make`, `replicate`, `bulk`; `mass_produce`, the first choice, shortened before release |
+| Home | top level, `from pygim import mass_make`, built in the `each` extension | an extension of its own |
 | `Uuid.many(n)` | gone: the hook replaces it, so there is one way to make many | kept beside the hook |
 | `Uuid.many_bytes(n)` | `into=bytes` (Debith: "To me it looks like an argument rather than own function") | a second function |
 
 ## Where it lives
 
-`src/_pygim_fast/each/mass_produce.h` holds it, bound by `each/bindings.cpp` beside `each`: one
+`src/_pygim_fast/each/mass_make.h` holds it, bound by `each/bindings.cpp` beside `each`: one
 applies a call to the objects you have, the other makes the objects. `Uuid`'s and `Id`'s hooks are in
 `utils/ids_adapter.h`.
 
-The API, by example: `docs/examples/each/example_02_mass_produce.py`. The edges:
-`tests/unittests/test_mass_produce.py`, which also holds the plain loop to
+The API, by example: `docs/examples/each/example_02_mass_make.py`. The edges:
+`tests/unittests/test_mass_make.py`, which also holds the plain loop to
 `[cls(*args, **kwargs) for _ in range(n)]`, errors included.

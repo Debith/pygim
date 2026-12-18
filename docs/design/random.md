@@ -48,7 +48,7 @@ What the shipped ids cost from Python, measured the same way on 3.12:
 | `uuid.uuid4()` | 1258 |
 | `pygim.Uuid()` | 192 |
 | `pygim.Id()` / `Id(bits=1024)` | 215 / 383 |
-| `pygim.mass_produce(Uuid, 1_000_000, into=bytes)` | 1.4 |
+| `pygim.mass_make(Uuid, 1_000_000, into=bytes)` | 1.4 |
 | `str(Uuid())` / `str(uuid.uuid4())` | 145 / 370 |
 
 Making the object takes most of `Uuid()`'s time, not the number: the engine hands out an id in
@@ -65,8 +65,8 @@ about 2 ns.
   then by value, so ids of different widths never collide.
 - Both are values: equal, hashed and ordered by their bits; immutable; they pickle. A `Uuid` never
   equals an `Id`.
-- Many at once come from `pygim.mass_produce(Uuid, n)`, as a list or, with `into=bytes`, as their
-  bytes end to end for a database or an array ([mass_produce.md](mass_produce.md)).
+- Many at once come from `pygim.mass_make(Uuid, n)`, as a list or, with `into=bytes`, as their
+  bytes end to end for a database or an array ([mass_make.md](mass_make.md)).
 - A value that is not an id raises `InvalidValueError` (a `ValueError`, as `uuid.UUID` raises). An
   argument of the wrong type raises `ArgumentError` (a `TypeError`).
 
