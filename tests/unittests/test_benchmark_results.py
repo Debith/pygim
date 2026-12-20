@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """benchmarks/_results.py: what a recorded run says about the machine it ran on. Enough to compare
-runs (the Python, the OS and the architecture), never which machine it was. Debith, PR #38 review,
-2026-10-18: "Bit too detailed information to store here. Platform, cpu, hostname"; and 2026-10-31:
-"I don't like the hostname to be there ... even old ones"."""
+runs (the Python, the OS and the architecture), never which machine it was: no hostname, no CPU and
+no detailed platform string. The runs stored before this rule follow it too."""
 
 import importlib.util
 import json
