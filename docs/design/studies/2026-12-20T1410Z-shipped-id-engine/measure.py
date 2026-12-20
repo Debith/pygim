@@ -1,8 +1,11 @@
 """Builds bench.cpp and times the id engine pygim ships. Every sample goes to samples.jsonl.
 
     python measure.py conda            every section, built with the flags the extension gets here
-    CXX=g++-14 python measure.py wheel one_at_a_time packed
-                                       two sections, built as a wheel is: no -march, GCC 14.2
+    CXX=g++-14 python measure.py wheel one_at_a_time packed fill one_object
+                                       the sections that compare the ways, built as a wheel is: no
+                                       -march, GCC 14.2
+    python3.15 measure.py conda gil stops
+                                       the sections about the GIL, which need no pygim built
     python tables.py                   the README's tables, from samples.jsonl
 
 Run it with nothing else running, with PYTHONPATH on the pygim to measure. A run appends a row of

@@ -46,13 +46,13 @@ one thread:
 
 | Strategy | a 128-bit id | a 1024-bit id | 128-bit ids, packed |
 |---|---:|---:|---:|
-| `per_thread_table<>` | 7.2 | 20.7 | 1.5 |
-| `per_thread_direct` | 5.6 | 25.6 | 2.1 |
+| `per_thread_table<>` | 7.1 | 20.6 | 1.5 |
+| `per_thread_direct` | 5.6 | 25.7 | 2.1 |
 
 The table is ahead where many numbers are taken at once, the generator alone where an id is two of them.
 From Python neither shows, as making the object takes about 180 ns.
 
-The seeded fill takes 0.33 ns a number in cache. For 64 MiB, four threads take 0.49 ns a number against
+The seeded fill takes 0.32 ns a number in cache. For 64 MiB, four threads take 0.51 ns a number against
 one's 0.79, and more than four are slower again.
 
 What the ids cost from Python 3.12 (`benchmarks/ids.py`, the fastest of 9 runs):

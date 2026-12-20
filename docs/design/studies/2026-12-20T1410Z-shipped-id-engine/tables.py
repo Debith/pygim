@@ -1,4 +1,5 @@
-"""Prints the README's tables from samples.jsonl: medians of the samples, and of the layouts' medians.
+"""Prints the README's tables from samples.jsonl: medians of a case's samples in every run of the same
+build and Python, and of the layouts' medians.
 
     python tables.py
 """
@@ -11,16 +12,16 @@ WAYS = ["table", "direct", "fixed", "streams"]
 NEVER = 1 << 20   # what measure.py calls a piece larger than any fill
 
 
-def runs():
-    """(conditions, {(section, *case): its samples' median}) of every run, in the order they were made."""
-    got = []
+def measured():
+    """{(build, Python): {(section, *case): the median of its samples}}, the samples of every run."""
+    got = {}
     for line in open(Path(__file__).with_name("samples.jsonl"), encoding="utf-8"):
         row = json.loads(line)
         if "run" in row:
-            got.append((row["run"], {}))
+            cases = got.setdefault((row["run"]["build"], row["run"]["python"][:4]), {})
         else:
-            got[-1][1][(row["section"], *row["case"])] = median(row["values"])
-    return got
+            cases.setdefault((row["section"], *row["case"]), []).extend(row["values"])
+    return {kind: {case: median(values) for case, values in cases.items()} for kind, cases in got.items()}
 
 
 def layouts(rows, section, *case):
@@ -39,21 +40,23 @@ def table(title, head, rows):
 
 
 def main():
-    (here, a), (wheel, b), (_, c) = runs()
+    got = measured()
+    a, b, c = got["conda", "3.12"], got["wheel", "3.12"], got["conda", "3.15"]
     threads = (1, 2, 4, 8, 16)
-    for run, rows in ((here, a), (wheel, b)):
-        sizes = [("one_at_a_time", 128), ("one_at_a_time", 256), ("one_at_a_time", 1024), ("packed", 128)]
-        table(f"{run['build']}: ns an id on one thread, median (fastest to slowest layout)",
+    sizes = [("one_at_a_time", 128), ("one_at_a_time", 256), ("one_at_a_time", 1024), ("packed", 128)]
+    for build, rows in (("conda", a), ("wheel", b)):
+        table(f"{build}: ns an id on one thread, median (fastest to slowest layout)",
               ["way", "128 bits", "256 bits", "1024 bits", "128 bits, packed"],
               [[way, *(spread([1e3 / v for v in layouts(rows, s, way, bits, 1)], 2) for s, bits in sizes)] for way in WAYS])
-        table(f"{run['build']}: million 128-bit ids a second on 1, 8 and 16 threads", ["way", "one at a time", "packed"],
+    for build, rows in (("conda", a), ("wheel", b)):
+        table(f"{build}: million 128-bit ids a second on 1, 8 and 16 threads", ["way", "one at a time", "packed"],
               [[way, *(" / ".join(f"{median(layouts(rows, s, way, 128, t)):.0f}" for t in (1, 8, 16)) for s in ("one_at_a_time", "packed"))] for way in WAYS])
 
-    table("ns a 64-bit number, a buffer of 1024 at a time", ["loop", "conda", "wheel"],
-          [[way, *(spread(layouts(rows, "fill", way), 2) for rows in (a, b))] for way in ("one stream", "four, one at a time", "four at once", "sixteen, four at once")])
     table("ns a Python object", ["class", "conda", "wheel"],
           [[way, *(spread(layouts(rows, "one_object", way), 0) for rows in (a, b))] for way in ("no number", *WAYS)]
           + [[f"`{way}`", *(f"{rows['one_object', None, way]:.0f}" for rows in (a, b))] for way in ("pygim.Uuid()", "object()")])
+    table("ns a 64-bit number, a buffer of 1024 at a time", ["loop", "conda", "wheel"],
+          [[way, *(spread(layouts(rows, "fill", way), 2) for rows in (a, b))] for way in ("one stream", "four, one at a time", "four at once", "sixteen, four at once")])
 
     sizes = (256, 1024, 4096, 8192, 16_384, 32_768, 65_536, 1_000_000)
     size = lambda n: f"{n * 16 // 1024} KiB" if n < 65_536 else f"{n * 16 / 2**20:.0f} MiB"
