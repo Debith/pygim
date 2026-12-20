@@ -13,14 +13,12 @@ What differs between systems sits behind one boundary, in two kinds:
 - **The calls** a system makes: listing a directory, opening and reading a file, forcing it to the
   disk, blocking signals, naming a thread, asking the caches' sizes. Infrastructure: one class per
   system for each component, in a file of its own, behind the component's concept; only the running
-  system's is compiled ([the shape of a component](#the-shape-of-a-component-d106)).
+  system's is compiled ([the shape of a component](#the-shape-of-a-component)).
 
 The boundary is part of the kernel, the lowest level of pygim's C++: below core, holding what core
-sits on and never visible to Python, whose names all come through core (Debith, 2026-12-13: "kernel
-level means lowest level and core sits on top of it. Essentially platform code should go to kernel
-too"; "Kernel is likely something that is not even visible to python. Everything will be exposed via
-core"). The folder moved from `src/_pygim_fast/platform/` as a plain rename, with no alias left
-behind; the namespace stays `pygim::platform`, as `core/primitives/` is `pygim::primitives`.
+sits on and never visible to Python, whose names all come through core. The folder moved from
+`src/_pygim_fast/platform/` as a plain rename, with no alias left behind; the namespace stays
+`pygim::platform`, as `core/primitives/` is `pygim::primitives`.
 
 The calls live in `src/_pygim_fast/kernel/platform/`; a rule lives there too, or with the domain it is the
 rules of (pathlike's path strategies, the BCP driver's file names). The running system's are chosen
@@ -86,7 +84,7 @@ behind the `file_reads` concept. The boundary extends that pattern to the rest.
 | Option | What it is | Verdict |
 | --- | --- | --- |
 | A. leave it | an `#if` wherever a system differs | rejected: Windows' and macOS's behaviour is checked only in CI, and translations keep settling in domain classes |
-| **B. the system's rules as data, its calls as engines** | `kernel/platform/` holds a rules table per system and an engine per system behind each concept; the domain is a template on the rules; a test_layering ratchet counts the conditionals left outside | **chosen** (Debith, 2026-10-31: "I like B") |
+| **B. the system's rules as data, its calls as engines** | `kernel/platform/` holds a rules table per system and an engine per system behind each concept; the domain is a template on the rules; a test_layering ratchet counts the conditionals left outside | **chosen**: every system's rules are compiled and proven on every build, at no cost at run time |
 | C. a runtime interface | one abstract system, real or fake, called through virtual functions | rejected: a virtual call on the hot paths (a listing, a read), against making a component a template on its policy |
 
 ## The shape of a component
@@ -158,7 +156,7 @@ pick the system's rule itself; the layering test now refuses a branch on a platf
 | Option | What it is | Verdict |
 | --- | --- | --- |
 | A. `#if` inside the functions | one header per component, each system's code interleaved in every function (as first built, 2026-11-01) | rejected: a flag in every function, and no shape the systems are held to |
-| **B. a class per system, a file each** | the component's header holds the concept and the one choice; a system's files ask nothing | **chosen** (Debith, 2026-11-03: "let's do with B") |
+| **B. a class per system, a file each** | the component's header holds the concept and the one choice; a system's files ask nothing | **chosen**: each system's code reads on its own, and the concept holds every system to one shape |
 | C. B, and every system's class checked on every build | each class's declaration compiled everywhere, its system calls only on its own system | not now: it splits classes of two or three functions in two, and CI's matrix catches the same drift in the same run; worth it when a component grows large (the listing, the reads) — taken up by the calls as a policy (below), which splits each class into its logic and its calls |
 
 ## The calls as a policy
@@ -170,9 +168,8 @@ statm's second field is the resident count, that `ru_maxrss` is kilobytes on Lin
 reads below the present — depends on the family, not on the system being present. Its **calls** —
 `dlopen`, `glob`, `LoadLibraryW`, `pread`, `getrusage` — are the behaviour, and exist only on their own
 system. So a class with logic above its calls takes them as a type parameter, the system's real
-wrappers by default, a fake in the proofs
-(Debith, 2026-11-08: "if we build a small wrapper for each system call, we could replace them in the
-test time ... that could be compile time thing so execution would not see the wrapper at all"):
+wrappers by default, a fake in the proofs. The choice is made at compile time, so the running code
+never sees the wrapper:
 
 ```python
 class Win32LibraryCalls:                     # windows/libraries.h: one wrapper per call, no logic
