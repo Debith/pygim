@@ -22,8 +22,9 @@
 //             run_here too, and ordered_pool's run_all says it could not start
 //   rnghook   rngfork where the system has no memory for a fork hook: each call seeds again instead
 //   rng       kernel/rng/: AVX2 gives the scalar path's numbers at every length and split; a seed's
-//             bulk fill is the same numbers at 1, 2 and 8 threads and however the calls split it;
-//             eight threads making ids at once make no id twice
+//             bulk fill is the same numbers on 2, 8 and 16 threads as on one, from 1 to 32 blocks
+//             and however the calls split it; a thread's requests of any size, across its table's
+//             end and longer than it, get no number twice, nor do eight threads making ids at once
 //   rngfork   a forked child draws numbers its parent never draws: it seeds again, so it
 //             cannot repeat the ids its parent makes next
 //
@@ -318,20 +319,41 @@ bool rng() {
         }
     }
     const bool vector_same = ok;
-    // A seed's bulk fill: three and a bit blocks, one thread, against 2 and 8 threads and odd splits.
-    const std::size_t n = 3 * pygim::rng::seeded_blocks::block_size + 12'345;
-    std::vector<std::uint64_t> one(n);
-    pygim::rng::seeded_blocks(9).fill(one, 1);
-    for (unsigned threads : {2u, 8u}) {
-        std::vector<std::uint64_t> many(n);
-        pygim::rng::seeded_blocks(9).fill(many, threads);
-        ok &= many == one;
-        std::vector<std::uint64_t> split(n);
-        pygim::rng::seeded_blocks source(9);
-        for (std::size_t at = 0, step = 777; at < n; at += step, step = step * 3 + 1)
-            source.fill(std::span(split).subspan(at, std::min(step, n - at)), threads);
-        ok &= split == one && source.position() == n;
+    // A seed's bulk fill on one thread, against fills whose whole blocks 2, 8 and 16 threads share:
+    // fewer blocks than threads, as many, and more than divide evenly. Each starts at a block's
+    // start and inside one, and ends inside one.
+    using pygim::rng::seeded_blocks;
+    constexpr std::size_t block = seeded_blocks::block_size, longest = 34 * block;
+    std::vector<std::uint64_t> one(longest), many(longest);
+    seeded_blocks(9).fill(one, 1);
+    for (unsigned threads : {2u, 8u, 16u}) {
+        for (std::size_t whole : {1, 7, 8, 9, 17, 32}) {
+            for (std::size_t inside : {0, 12'345}) {
+                std::fill(many.begin(), many.end(), 0);   // a number left out must not look drawn
+                const std::size_t n = (inside == 0 ? 0 : block - inside) + whole * block + 777;
+                seeded_blocks source(9);
+                source.fill(std::span(many).first(inside));
+                source.fill(std::span(many).subspan(inside, n), threads);
+                ok &= std::equal(one.begin(), one.begin() + inside + n, many.begin()) && source.position() == inside + n;
+            }
+        }
+        std::fill(many.begin(), many.end(), 0);
+        seeded_blocks source(9);
+        for (std::size_t at = 0, step = 777; at < longest; at += step, step = step * 3 + 1)
+            source.fill(std::span(many).subspan(at, std::min(step, longest - at)), threads);
+        ok &= many == one && source.position() == longest;
     }
+    // One thread's requests, shorter and longer than its table of 1024 numbers, and none at all.
+    std::vector<std::uint64_t> drawn;
+    for (int round = 0; round < 50; ++round) {
+        for (std::size_t n : {0, 1, 3, 2, 1023, 16, 1024, 7, 1025, 5000}) {
+            std::vector<std::uint64_t> numbers(n);
+            pygim::rng::fresh::take(numbers);
+            drawn.insert(drawn.end(), numbers.begin(), numbers.end());
+        }
+    }
+    std::sort(drawn.begin(), drawn.end());
+    ok &= std::adjacent_find(drawn.begin(), drawn.end()) == drawn.end() && drawn.front() != 0;   // 0 is a slot left empty
     // Eight threads making ids at once.
     constexpr int threads = 8, each = 20'000;
     std::vector<std::vector<pygim::primitives::uuid>> made(threads);

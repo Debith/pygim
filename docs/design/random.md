@@ -85,6 +85,6 @@ is `utils/ids_adapter.h`.
 | Where | What |
 |---|---|
 | `tests/static/rng_proofs.cpp` (every build) | xoshiro256++ and SplitMix64 give their reference implementations' numbers; four streams deal round and a split fill continues one sequence; a new uuid keeps version 4's bits whatever the numbers |
-| `tests/static/threads_stress.cpp`, parts `rng` and `rngfork` (CI's threads-stress job, under ThreadSanitizer and AddressSanitizer with UndefinedBehaviorSanitizer) | AVX2 against the scalar path at every length and split; a seed's fill at 1, 2 and 8 threads and odd splits; eight threads making ids with none twice; a forked child repeating none of its parent's numbers |
-| `tests/unittests/test_ids.py` | the same from Python, with every free bit a fair coin at each width |
+| `tests/static/threads_stress.cpp`, parts `rng`, `rngfork` and `rnghook` (CI's threads-stress job, under ThreadSanitizer and AddressSanitizer with UndefinedBehaviorSanitizer) | AVX2 against the scalar path at every length and split; a seed's fill on 2, 8 and 16 threads against one thread's, from 1 to 32 blocks and in odd splits; requests across a table's end and longer than it; eight threads making ids with none twice; a forked child repeating none of its parent's numbers, also where no fork hook can be set |
+| `tests/unittests/test_ids.py` | the same from Python, with every free bit a fair coin at each width; text read as `uuid.UUID` reads it; a count too large, a signal and other threads while many are made |
 | `tests/unittests/test_datagen_seed.py` | datagen's seed still decides its table |
