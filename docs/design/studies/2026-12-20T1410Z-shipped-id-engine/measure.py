@@ -24,6 +24,7 @@ import gc
 import hashlib
 import json
 import os
+import platform
 import random
 import subprocess
 import sys
@@ -222,8 +223,7 @@ def main(kind, *names):
             run["pygim_utils"] = None
         run["commit"] = out("git", "-C", str(ROOT), "rev-parse", "--short=12", "HEAD")
         run["source_changed"] = bool(out("git", "-C", str(ROOT), "status", "--porcelain", "src"))
-        run["cpu"] = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo", encoding="utf-8") if l.startswith("model name")), "unknown")
-        run["system"] = " ".join(os.uname()[i] for i in (0, 2))
+        run["platform"] = f"{platform.system()}-{platform.machine()}"
         samples.write(json.dumps({"run": run}) + "\n")
         gc.disable()
         for name in names or SECTIONS:
