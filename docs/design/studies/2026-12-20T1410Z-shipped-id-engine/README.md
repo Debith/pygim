@@ -34,10 +34,10 @@ prototypes in a program of their own. This one times the headers pygim ships, in
 - Threads are pinned, one to a core up to eight. Starting them and seeding them is outside the time.
 - The cases of a section run in a new random order each round, 7 to 11 rounds (99 for starting threads).
   Python's cyclic collector is off.
-- All of it was run twice, twenty minutes apart, and the tables pool both runs. Between the two, the median
-  case of each section moved by 2% at most (starting threads, 10%); single cases beside busy threads moved
-  by up to 40%.
-- AMD Ryzen 7 5800X (8 cores, 16 threads), WSL2, Python 3.12.13 and 3.15.2.
+- All but the part with the GIL off was run twice, twenty minutes apart, and the tables pool both runs.
+  Between the two, the median case of each section moved by 2% at most (starting threads, 10%); single
+  cases beside busy threads moved by up to 40%.
+- AMD Ryzen 7 5800X (8 cores, 16 threads), WSL2, Python 3.12.13 and 3.15.2, and 3.14.10 without the GIL.
 
 `samples.jsonl` has every sample, and before each run its compiler, flags, commit and the hashes of what was
 timed. `measure.py` makes it, `tables.py` prints the tables below from it.
@@ -167,6 +167,24 @@ fill takes the GIL back to handle signals:
   4 MiB makes 0.19 s into 4.3.
 - pygim stops every 64 MiB, about 35 ms of work: the longest Ctrl-C waits when nothing else runs.
 
+## With the GIL off
+
+Million made a second by the number of threads that make them at once, free-threaded Python 3.14 run with
+`-X gil=0`:
+
+| made | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|
+| objects of a Python class | 13.4 | 26.5 | 51.6 | 78.3 |
+| of a pybind11 class, a constant in each | 4.2 | 4.2 | 4.1 | 2.8 |
+| the same, an id in each | 4.1 | 4.1 | 4.1 | 2.7 |
+| ids, packed | 553 | 974 | 1703 | 2258 |
+
+- Packed ids gain four times from eight threads. Objects of a pybind11 class lose: eight threads make 0.7
+  times what one makes, with an id in the object or without. The limit is in how pybind11 makes an object,
+  not in the ids. A class written in Python gains almost six times.
+- pygim does not declare that it runs without the GIL, so importing it turns the GIL on unless that option
+  is given.
+
 ## Splitting one request
 
 GB/s of one packed request in new memory, by the threads it is split over. pygim does not split one; the
@@ -203,5 +221,4 @@ It starts its threads anew at every call. Starting and joining that many that do
 ## Not measured
 
 A CPU without AVX2, ARM, Windows, macOS, Clang and MSVC; a thread's first id, which reads its seed from the
-system; what the table's 8 KiB a thread push out of the cache of a program that uses it for other things;
-Python objects made on several threads with the GIL off.
+system; what the table's 8 KiB a thread push out of the cache of a program that uses it for other things.

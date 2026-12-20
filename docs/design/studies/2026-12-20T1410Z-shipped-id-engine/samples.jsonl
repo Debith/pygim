@@ -1624,3 +1624,20 @@
 {"section": "stops", "case": [1048576, 0], "values": [89.384, 85.6789, 87.27, 88.2531, 83.2113, 83.8357, 84.1689, 83.7872, 85.9232, 83.6279, 83.6778]}
 {"section": "stops", "case": [1048576, 1], "values": [95.5086, 94.1128, 95.2027, 92.5345, 91.8557, 91.0621, 88.7973, 95.3837, 91.8191, 90.9075, 90.0583]}
 {"section": "stops", "case": [1048576, 3], "values": [132.65, 107.214, 173.961, 137.819, 254.321, 85.5348, 136.863, 91.2676, 96.8976, 101.663, 85.4495]}
+{"run": {"build": "conda", "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 14.3.0-19) 14.3.0", "flags": "-march=nocona -mtune=haswell -ftree-vectorize -fstack-protector-strong -fno-plt -ffunction-sections -DNDEBUG -D_FORTIFY_SOURCE=2 -fPIC -fvisibility=hidden -std=c++23 -O3 -funroll-loops -fno-math-errno -flto -shared -pthread", "layouts": [[16, 1], [16, 32], [32, 16], [32, 32], [64, 16], [64, 64]], "idbench": ["c30472224946f3f2", "970d49497cf9c0e4", "90e9ac771c085295", "bf607fcd0dfcfc9c", "e7a952c2ff01b4d9", "c034a50b355a1970"], "python": "3.14.10", "switch_interval_s": 0.005, "pygim_utils": null, "commit": "c107850d3c77", "source_changed": false, "cpu": "AMD Ryzen 7 5800X 8-Core Processor", "system": "Linux 6.18.33.2-microsoft-standard-WSL2"}}
+{"section": "without_gil", "case": ["objects of a Python class", 1], "values": [13.2697, 13.2754, 13.6746, 13.4762, 13.9223, 13.6603, 13.3572, 13.057, 13.2403]}
+{"section": "without_gil", "case": ["objects of a Python class", 2], "values": [21.0922, 26.7623, 26.4931, 26.5855, 21.8466, 22.2423, 23.4533, 26.5004, 26.8651]}
+{"section": "without_gil", "case": ["objects of a Python class", 4], "values": [55.2241, 51.334, 43.8982, 51.6411, 52.5811, 43.4185, 51.686, 53.6815, 49.8747]}
+{"section": "without_gil", "case": ["objects of a Python class", 8], "values": [76.7352, 75.1298, 78.2929, 71.6235, 84.3754, 79.1923, 76.5404, 81.0247, 80.6449]}
+{"section": "without_gil", "case": ["of a pybind11 class, a constant in each", 1], "values": [4.00332, 4.3237, 4.21068, 4.31045, 3.97315, 4.18603, 4.19082, 4.26614, 4.30483]}
+{"section": "without_gil", "case": ["of a pybind11 class, a constant in each", 2], "values": [3.99472, 4.22856, 4.13044, 4.17013, 4.40425, 4.21722, 4.41272, 4.22488, 4.30635]}
+{"section": "without_gil", "case": ["of a pybind11 class, a constant in each", 4], "values": [3.59717, 4.13542, 4.16237, 4.12622, 4.0694, 4.14028, 3.95565, 4.15683, 4.17683]}
+{"section": "without_gil", "case": ["of a pybind11 class, a constant in each", 8], "values": [2.82788, 2.82995, 2.74453, 2.84426, 2.83801, 2.76119, 2.76234, 2.81119, 2.82017]}
+{"section": "without_gil", "case": ["the same, an id in each", 1], "values": [3.65327, 4.06289, 4.08856, 4.09452, 4.10483, 4.10932, 4.05035, 4.14055, 4.11315]}
+{"section": "without_gil", "case": ["the same, an id in each", 2], "values": [4.00061, 4.04738, 4.15445, 4.17907, 4.05153, 4.19586, 4.10144, 4.1327, 4.04217]}
+{"section": "without_gil", "case": ["the same, an id in each", 4], "values": [4.05095, 4.05119, 4.05482, 3.9939, 4.05349, 3.92757, 4.04148, 4.05669, 3.99245]}
+{"section": "without_gil", "case": ["the same, an id in each", 8], "values": [2.63651, 2.73186, 2.64995, 2.72576, 2.71126, 2.75766, 2.74757, 2.70788, 2.7311]}
+{"section": "without_gil", "case": ["ids, packed", 1], "values": [562.674, 576.193, 510.693, 533.533, 575.861, 461.365, 553.753, 444.374, 552.598]}
+{"section": "without_gil", "case": ["ids, packed", 2], "values": [1037.89, 973.922, 887.785, 1134.43, 856.715, 1076.97, 892.795, 1019.4, 896.628]}
+{"section": "without_gil", "case": ["ids, packed", 4], "values": [1789.45, 1671.7, 1756.74, 1680.21, 1944.74, 1659.46, 1703.21, 1643.61, 1714.31]}
+{"section": "without_gil", "case": ["ids, packed", 8], "values": [2257.66, 2783.21, 2167.28, 2779.98, 2133.94, 2787.59, 2104.01, 2256.5, 2593.64]}

@@ -41,7 +41,7 @@ def table(title, head, rows):
 
 def main():
     got = measured()
-    a, b, c = got["conda", "3.12"], got["wheel", "3.12"], got["conda", "3.15"]
+    a, b, c, free = got["conda", "3.12"], got["wheel", "3.12"], got["conda", "3.15"], got["conda", "3.14"]
     threads = (1, 2, 4, 8, 16)
     sizes = [("one_at_a_time", 128), ("one_at_a_time", 256), ("one_at_a_time", 1024), ("packed", 128)]
     for build, rows in (("conda", a), ("wheel", b)):
@@ -68,6 +68,9 @@ def main():
     table("ms to pack ten million ids beside 0, 1 and 3 busy threads", ["a stop every", "Python 3.12", "Python 3.15"],
           [["never" if mib == NEVER else f"{mib} MiB", *(" / ".join(f"{rows['stops', mib, busy]:.0f}" for busy in (0, 1, 3)) for rows in (a, c))] for mib in (4, 16, 64, NEVER)])
 
+    table("million made a second with the GIL off, by threads (Python 3.14t)", ["made", *crew],
+          [[way, *(f"{free['without_gil', way, t]:.{0 if way == 'ids, packed' else 1}f}" for t in crew)]
+           for way in ("objects of a Python class", "of a pybind11 class, a constant in each", "the same, an id in each", "ids, packed")])
     table("GB/s of one request, by the threads it is split over", ["request", *threads],
           [[f"{ids:,} ids", *(f"{a['split', ids, t]:.1f}" for t in threads)] for ids in (1_000_000, 10_000_000)])
     table("ns a 64-bit number of the seeded fill, by its threads", ["request", *threads],

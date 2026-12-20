@@ -6,6 +6,8 @@
                                        -march, GCC 14.2
     python3.15 measure.py conda gil stops
                                        the sections about the GIL, which need no pygim built
+    python3.14t -X gil=0 measure.py conda without_gil
+                                       the section that needs a Python with the GIL off
     python tables.py                   the README's tables, from samples.jsonl
 
 Run it with nothing else running, with PYTHONPATH on the pygim to measure. A run appends a row of
@@ -186,9 +188,26 @@ def stops(benches, reps=11, n=10_000_000):
     return rounds(reps, [(mib, others) for mib in (4, 16, 64, never) for others in (0, 1, 3)], measure)
 
 
+class Slots:
+    __slots__ = ("a",)
+
+    def __init__(self):
+        self.a = 1
+
+
+def without_gil(benches, reps=9, n=400_000):
+    """Million made a second over Python threads with the GIL off; nothing where it is on."""
+    if getattr(sys, "_is_gil_enabled", lambda: True)():
+        return {}
+    bench = benches[0]
+    classes = {"objects of a Python class": Slots, "of a pybind11 class, a constant in each": bench.NoNumber, "the same, an id in each": bench.Table}
+    thousand = {name: lambda cls=cls: [cls() for _ in range(1000)] for name, cls in classes.items()} | {"ids, packed": lambda: bench.pack_bytes(1000, 0)}
+    return rounds(reps, [(way, t) for way in thousand for t in (1, 2, 4, 8)], lambda way, t: t * n / in_threads(t, n // 1000, thousand[way]) / 1e6)
+
+
 SECTIONS = {"one_at_a_time": native("one_at_a_time", {128: [1, 8, 16], 256: [1, 8], 1024: [1, 8]}),
             "packed": native("packed", {128: [1, 8, 16]}), "fill": fill, "one_object": one_object, "gil": gil, "stops": stops, "split": split, "seeded": seeded,
-            "start_and_join": start_and_join}
+            "start_and_join": start_and_join, "without_gil": without_gil}
 
 
 def main(kind, *names):
