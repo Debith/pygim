@@ -112,8 +112,8 @@ the same, and so does `__massmake__`.
 
 ## What it costs
 
-ns per object on Python 3.12 (AMD Ryzen 7 5800X; `benchmarks/mass_make.py`, 200 lists of 1000, the
-fastest of 9 runs):
+ns per object on Python 3.12, on one x86-64 machine (`benchmarks/mass_make.py`, 200 lists of 1000,
+the fastest of 9 runs):
 
 | Class | `[cls() for _ in range(n)]` | `mass_make(cls, n)` |
 |---|---:|---:|

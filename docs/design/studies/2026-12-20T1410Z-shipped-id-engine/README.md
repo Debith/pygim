@@ -37,7 +37,8 @@ prototypes in a program of their own. This one times the headers pygim ships, in
 - All but the part with the GIL off was run twice, twenty minutes apart, and the tables pool both runs.
   Between the two, the median case of each section moved by 2% at most (starting threads, 10%); single
   cases beside busy threads moved by up to 40%.
-- AMD Ryzen 7 5800X (8 cores, 16 threads), WSL2, Python 3.12.13 and 3.15.2, and 3.14.10 without the GIL.
+- x86-64 with AVX2, 8 cores and 16 threads, 32 MiB of L3, Linux in a virtual machine. Python 3.12.13
+  and 3.15.2, and 3.14.10 without the GIL.
 
 `samples.jsonl` has every sample, and before each run its compiler, flags, commit and the hashes of what was
 timed. `measure.py` makes it, `tables.py` prints the tables below from it.

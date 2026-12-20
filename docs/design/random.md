@@ -34,7 +34,7 @@ gives one table, though a different one from before.
 
 ## Why these strategies, measured
 
-Two studies, on one machine (AMD Ryzen 7 5800X).
+Two studies, on one machine (x86-64 with AVX2, 8 cores and 16 threads).
 
 `docs/design/studies/2026-12-13T2030Z-id-generation/` compared the kinds of way there are, as
 prototypes. On 8 threads a generator of its own took each thread 3.2 ns an id, one generator behind a

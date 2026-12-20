@@ -28,9 +28,10 @@ that threads share, of the system and of the CPU's own. Four things to know when
 - Every way is checked before it is timed: 8 threads x 50,000 ids, the version 4 bits set, no id
   twice, every free bit seen as 0 and as 1.
 - `py_refs.py`: Python's own ways and a bare `object()`, 1 and 8 threads, the cyclic collector off.
-- AMD Ryzen 7 5800X (8 cores, 16 threads), WSL2, GCC 15.2 `-O2`, no `-march`: AVX2 and AES are
-  chosen per function (`target` attribute), as a shipped wheel would. Python 3.12.13 and free-threaded
-  3.14.10. Build: `g++ -O2 -std=c++20 -pthread -o idgen_bench idgen_bench.cpp`.
+- x86-64 with AVX2, 8 cores and 16 threads, 32 MiB of L3, Linux in a virtual machine. GCC 15.2
+  `-O2`, no `-march`: AVX2 and AES are chosen per function (`target` attribute), as a shipped wheel
+  would. Python 3.12.13 and free-threaded 3.14.10. Build:
+  `g++ -O2 -std=c++20 -pthread -o idgen_bench idgen_bench.cpp`.
 
 `results.txt` holds the full output, with the hashes of the binary and the source, and the output
 of `breakdown.cpp` and `table_take.cpp` (below).
