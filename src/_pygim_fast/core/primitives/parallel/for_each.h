@@ -11,7 +11,7 @@
 #include <mutex>
 #include <vector>
 
-#include "../../../platform/process.h"
+#include "../../../kernel/platform/process.h"
 #include "../scope_exit.h"
 #include "crew.h"
 #include "first_error.h"

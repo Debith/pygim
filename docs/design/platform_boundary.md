@@ -1,6 +1,6 @@
 # The operating system behind a boundary
 
-Status: decided and built 2026-10-31; a component's shape decided and built 2026-11-03; the calls as a policy, so every system's logic is proven on every system, decided and built 2026-11-08 · Owner: Debith
+Status: decided and built 2026-10-31; a component's shape decided and built 2026-11-03; the calls as a policy, so every system's logic is proven on every system, decided and built 2026-11-08; moved into the kernel 2026-12-13 · Owner: Debith
 
 The operating system is a model foreign to pygim's domain, as Python's object model is. The domain —
 pathlib's rules, the glob, the parser, similarity — states its rules once, the same on every system.
@@ -13,14 +13,19 @@ What differs between systems sits behind one boundary, in two kinds:
 - **The calls** a system makes: listing a directory, opening and reading a file, forcing it to the
   disk, blocking signals, naming a thread, asking the caches' sizes. Infrastructure: one class per
   system for each component, in a file of its own, behind the component's concept; only the running
-  system's is compiled ([the shape of a component](#the-shape-of-a-component-d106)).
+  system's is compiled ([the shape of a component](#the-shape-of-a-component)).
 
-The calls live in `src/_pygim_fast/platform/`; a rule lives there too, or with the domain it is the
+The boundary is part of the kernel, the lowest level of pygim's C++: below core, holding what core
+sits on and never visible to Python, whose names all come through core. The folder moved from
+`src/_pygim_fast/platform/` as a plain rename, with no alias left behind; the namespace stays
+`pygim::platform`, as `core/primitives/` is `pygim::primitives`.
+
+The calls live in `src/_pygim_fast/kernel/platform/`; a rule lives there too, or with the domain it is the
 rules of (pathlike's path strategies, the BCP driver's file names). The running system's are chosen
 once, by `platform::native`. Nothing else asks which system it runs on: no `#if _WIN32`, `__APPLE__`
 or `__linux__` outside that folder. Inside it, each component's header asks once, in the `#if` chain
-that picks the running system's class, and a system's own file (`platform/linux/memory.h`,
-`platform/windows/libraries.h`) never asks
+that picks the running system's class, and a system's own file (`kernel/platform/linux/memory.h`,
+`kernel/platform/windows/libraries.h`) never asks
 (`test_inside_the_boundary_a_header_asks_once_and_a_systems_own_file_never`).
 
 What is built so far: the headers the code on `main` asks of the system — `native.h` (the family,
@@ -79,7 +84,7 @@ behind the `file_reads` concept. The boundary extends that pattern to the rest.
 | Option | What it is | Verdict |
 | --- | --- | --- |
 | A. leave it | an `#if` wherever a system differs | rejected: Windows' and macOS's behaviour is checked only in CI, and translations keep settling in domain classes |
-| **B. the system's rules as data, its calls as engines** | `platform/` holds a rules table per system and an engine per system behind each concept; the domain is a template on the rules; a test_layering ratchet counts the conditionals left outside | **chosen** (Debith, 2026-10-31: "I like B") |
+| **B. the system's rules as data, its calls as engines** | `kernel/platform/` holds a rules table per system and an engine per system behind each concept; the domain is a template on the rules; a test_layering ratchet counts the conditionals left outside | **chosen**: every system's rules are compiled and proven on every build, at no cost at run time |
 | C. a runtime interface | one abstract system, real or fake, called through virtual functions | rejected: a virtual call on the hot paths (a listing, a read), against making a component a template on its policy |
 
 ## The shape of a component
@@ -88,11 +93,11 @@ A component is one subject of the system's calls: the process's memory, loading 
 PR #39's code the listing, the reads, the writes, the process. Each system gets one class for it,
 holding all of that component's calls (the huge-page advice joins the memory probes, not a
 contract of its own), in a file of its own under the folder of the most general system it serves.
-The component's header in `platform/` states what every class answers, as a concept, and picks the
+The component's header in `kernel/platform/` states what every class answers, as a concept, and picks the
 running system's, once:
 
 ```
-platform/
+kernel/platform/
     native.h              the family, decided once
     windows_headers.h     <windows.h>, lean; nothing on other systems
     files.h               a path's text: path_text_rules; the choice of native_files; text_from_fs and fs_from_text over it
@@ -123,7 +128,7 @@ platform/
 The memory component, in pseudocode:
 
 ```python
-# platform/memory.h
+# kernel/platform/memory.h
 class ProcessMemory(Protocol):               # a concept
     def resident_bytes() -> int: ...         # 0 when the call fails, never raises
     def peak_resident_bytes() -> int: ...    # never below resident_bytes()
@@ -146,12 +151,12 @@ chooses `native_files` once. The Python boundary follows the same shape outside 
 `path_text.h`'s `posix_path_text` and `windows_path_text`, chosen by `platform::native`. Until
 2026-11-08 both headers branched on a flag, `if constexpr (path_text_is_utf8)`, which let a component
 pick the system's rule itself; the layering test now refuses a branch on a platform value outside
-`platform/`.
+`kernel/platform/`.
 
 | Option | What it is | Verdict |
 | --- | --- | --- |
 | A. `#if` inside the functions | one header per component, each system's code interleaved in every function (as first built, 2026-11-01) | rejected: a flag in every function, and no shape the systems are held to |
-| **B. a class per system, a file each** | the component's header holds the concept and the one choice; a system's files ask nothing | **chosen** (Debith, 2026-11-03: "let's do with B") |
+| **B. a class per system, a file each** | the component's header holds the concept and the one choice; a system's files ask nothing | **chosen**: each system's code reads on its own, and the concept holds every system to one shape |
 | C. B, and every system's class checked on every build | each class's declaration compiled everywhere, its system calls only on its own system | not now: it splits classes of two or three functions in two, and CI's matrix catches the same drift in the same run; worth it when a component grows large (the listing, the reads) — taken up by the calls as a policy (below), which splits each class into its logic and its calls |
 
 ## The calls as a policy
@@ -163,9 +168,8 @@ statm's second field is the resident count, that `ru_maxrss` is kilobytes on Lin
 reads below the present — depends on the family, not on the system being present. Its **calls** —
 `dlopen`, `glob`, `LoadLibraryW`, `pread`, `getrusage` — are the behaviour, and exist only on their own
 system. So a class with logic above its calls takes them as a type parameter, the system's real
-wrappers by default, a fake in the proofs
-(Debith, 2026-11-08: "if we build a small wrapper for each system call, we could replace them in the
-test time ... that could be compile time thing so execution would not see the wrapper at all"):
+wrappers by default, a fake in the proofs. The choice is made at compile time, so the running code
+never sees the wrapper:
 
 ```python
 class Win32LibraryCalls:                     # windows/libraries.h: one wrapper per call, no logic
@@ -254,21 +258,21 @@ Each step a refactor under the tests as they are (#36), its own commit, the ratc
 
 | Header | What it holds | Kind |
 | --- | --- | --- |
-| platform/native.h | `native`: the running system's family, decided once | the choice |
-| platform/files.h | a path's text: `posix_files` and `windows_files`, the `native_files` the family chooses, and `text_from_fs` and `fs_from_text` over it | rules |
-| platform/memory.h | `process_memory`; `basic_linux_memory`, Linux's logic over its calls, proven over fakes everywhere; `native_memory`, the running system's | logic, and the choice |
-| platform/linux/memory.h | `linux_proc_calls`: one wrapper a call (the statm line, the page size, the peak in kilobytes); `linux_memory` over them | calls |
-| platform/macos/, windows/memory.h | `macos_memory`, `windows_memory`: `resident_bytes`, `peak_resident_bytes`, the system's reading as it is | calls |
-| platform/libraries.h | `library_loader`; `basic_posix_loader`, `basic_windows_loader`, the logic over each system's calls; `native_loader`; `basic_library` and `library` over it: `first_of`, `last_match`, `function<F>`, `address_of` | logic, and the choice |
-| platform/posix/, windows/libraries.h | `posix_dl_calls`, `win32_library_calls`: one wrapper a call; `posix_loader`, `windows_loader` over them | calls |
+| kernel/platform/native.h | `native`: the running system's family, decided once | the choice |
+| kernel/platform/files.h | a path's text: `posix_files` and `windows_files`, the `native_files` the family chooses, and `text_from_fs` and `fs_from_text` over it | rules |
+| kernel/platform/memory.h | `process_memory`; `basic_linux_memory`, Linux's logic over its calls, proven over fakes everywhere; `native_memory`, the running system's | logic, and the choice |
+| kernel/platform/linux/memory.h | `linux_proc_calls`: one wrapper a call (the statm line, the page size, the peak in kilobytes); `linux_memory` over them | calls |
+| kernel/platform/macos/, windows/memory.h | `macos_memory`, `windows_memory`: `resident_bytes`, `peak_resident_bytes`, the system's reading as it is | calls |
+| kernel/platform/libraries.h | `library_loader`; `basic_posix_loader`, `basic_windows_loader`, the logic over each system's calls; `native_loader`; `basic_library` and `library` over it: `first_of`, `last_match`, `function<F>`, `address_of` | logic, and the choice |
+| kernel/platform/posix/, windows/libraries.h | `posix_dl_calls`, `win32_library_calls`: one wrapper a call; `posix_loader`, `windows_loader` over them | calls |
 | tests/static/platform_proofs.cpp | every logic class over constexpr fake calls, compiled by every build of `pygim.utils`: the first name that opens, a missing library and symbol, the newest match and no match, Windows' widened name and missing glob, statm's resident count, the kilobyte peak, a peak below the present, a failed getrusage, procfs absent; and the running system's file-lock calls, compiled against their concept | the proofs |
-| platform/locks.h | `file_lock_calls`: open, lock, unlock and close a file locked across processes, over an `int` descriptor on every system; `native_lock_calls`, the running system's. No caller on `main` yet | the choice |
-| platform/posix/, windows/locks.h | `posix_lock_calls` (open, flock retried on EINTR, close), `win32_lock_calls` (_wsopen_s, LockFileEx and UnlockFileEx through the descriptor's handle, _close) | calls |
-| platform/process.h | `process_calls`; `native_process`, the running system's; `name_this_thread`, `signals_blocked` and `at_fork` over it, what core/primitives/parallel.h's pools call | the choice |
-| platform/posix/, linux/, macos/, windows/process.h | `posix_process` (the signal mask, `pthread_atfork`); `linux_process` and `macos_process` over it, each naming a thread its system's way; `windows_process`, which does nothing | calls |
-| platform/clocks.h | `thread_clocks`; `native_clocks`, the running system's, which core/primitives/timestamp.h's `thread_cpu_clock` reads | the choice |
-| platform/posix/, windows/clocks.h | `posix_clocks` (`CLOCK_THREAD_CPUTIME_ID`); `windows_clocks` (the measuring clock, standing in) | calls |
-| platform/windows_headers.h | `<windows.h>` lean and without `min` and `max`, for every header that calls it | — |
+| kernel/platform/locks.h | `file_lock_calls`: open, lock, unlock and close a file locked across processes, over an `int` descriptor on every system; `native_lock_calls`, the running system's. No caller on `main` yet | the choice |
+| kernel/platform/posix/, windows/locks.h | `posix_lock_calls` (open, flock retried on EINTR, close), `win32_lock_calls` (_wsopen_s, LockFileEx and UnlockFileEx through the descriptor's handle, _close) | calls |
+| kernel/platform/process.h | `process_calls`; `native_process`, the running system's; `name_this_thread`, `signals_blocked` and `at_fork` over it, what core/primitives/parallel.h's pools call | the choice |
+| kernel/platform/posix/, linux/, macos/, windows/process.h | `posix_process` (the signal mask, `pthread_atfork`); `linux_process` and `macos_process` over it, each naming a thread its system's way; `windows_process`, which does nothing | calls |
+| kernel/platform/clocks.h | `thread_clocks`; `native_clocks`, the running system's, which core/primitives/timestamp.h's `thread_cpu_clock` reads | the choice |
+| kernel/platform/posix/, windows/clocks.h | `posix_clocks` (`CLOCK_THREAD_CPUTIME_ID`); `windows_clocks` (the measuring clock, standing in) | calls |
+| kernel/platform/windows_headers.h | `<windows.h>` lean and without `min` and `max`, for every header that calls it | — |
 | pathlike/core.h | `posix_strategy`, `windows_strategy`: separators, case, parsing; `native_strategy` | rules |
 | persistence/.../bcp_api.h | `driver_files<F>`: the ODBC driver's library as each system names it | rules |
 
@@ -278,15 +282,15 @@ component's calls in the shape above, a class per system in a file of its own:
 | Header | What it will hold | Kind |
 | --- | --- | --- |
 | pathlike/path_rules.h | the path strategies, out of core.h | rules |
-| platform/errors.h | an errno's words; `open_error_for<F>`, `open()`'s error for a folder; `os_error::of<F>`, what a system's error code tells Python's `OSError` (an errno, or Windows' own error, which Python maps) | rules and calls |
-| platform/files.h | exclusive create, write, force, close, unlink, `file_size<F>` (a folder has none, on every system) | rules and calls |
-| platform/home.h | `home_of(user)`: whose home `~` names; posixpath's and ntpath's rules | rules and calls |
-| platform/listing.h | a directory's listing with each entry's kind (`directory`, `file`, `link`, `other`), `entry_at`, `finds_a_name_by_stat` | calls |
-| platform/reads.h | `posix_reads`, `windows_reads` (posix/reads.h, windows/reads.h) behind the `file_reads` concept | calls |
-| platform/process.h | `process_id`, beside the calls the pools make | calls |
-| platform/signals.h | `interrupt_handlers` (Ctrl-C, SIGTERM), `wakeup` (a pipe; an event) | calls |
-| platform/caches.h | `system_caches`; the kernel's /sys list read by rules compiled everywhere | calls and rules |
-| platform/memory.h | `advise_huge_pages`, on each system's memory class beside the probes | calls |
+| kernel/platform/errors.h | an errno's words; `open_error_for<F>`, `open()`'s error for a folder; `os_error::of<F>`, what a system's error code tells Python's `OSError` (an errno, or Windows' own error, which Python maps) | rules and calls |
+| kernel/platform/files.h | exclusive create, write, force, close, unlink, `file_size<F>` (a folder has none, on every system) | rules and calls |
+| kernel/platform/home.h | `home_of(user)`: whose home `~` names; posixpath's and ntpath's rules | rules and calls |
+| kernel/platform/listing.h | a directory's listing with each entry's kind (`directory`, `file`, `link`, `other`), `entry_at`, `finds_a_name_by_stat` | calls |
+| kernel/platform/reads.h | `posix_reads`, `windows_reads` (posix/reads.h, windows/reads.h) behind the `file_reads` concept | calls |
+| kernel/platform/process.h | `process_id`, beside the calls the pools make | calls |
+| kernel/platform/signals.h | `interrupt_handlers` (Ctrl-C, SIGTERM), `wakeup` (a pipe; an event) | calls |
+| kernel/platform/caches.h | `system_caches`; the kernel's /sys list read by rules compiled everywhere | calls and rules |
+| kernel/platform/memory.h | `advise_huge_pages`, on each system's memory class beside the probes | calls |
 
 ## Open
 

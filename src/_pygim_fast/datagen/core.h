@@ -26,24 +26,20 @@
 #include <vector>
 #include "../core/arrow/bridge.h"
 #include "../errors/core.h"
+#include "../kernel/rng/xoshiro.h"
 
 namespace pygim::datagen {
 
-// ── Fast PRNG (xorshift64*) ────────────────────────────────────────────────
+// ── Draws ───────────────────────────────────────────────────────────────────
 
-struct Xorshift64 {
-    uint64_t state;
+/// The column generators' numbers: the kernel's seeded generator (kernel/rng/xoshiro.h), stream 0
+/// of the seed, so one seed gives one table.
+struct Draws {
+    rng::xoshiro256pp g;
 
-    explicit Xorshift64(uint64_t seed = 42) noexcept
-        : state(seed | 1)  // guarantee non-zero
-    {}
+    explicit Draws(uint64_t seed = 42) noexcept : g(rng::derive_stream(seed, 0)) {}
 
-    uint64_t next() noexcept {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        return state;
-    }
+    uint64_t next() noexcept { return g.next(); }
 
     /// Uniform value in [lo, hi] (inclusive).
     int64_t range_i64(int64_t lo, int64_t hi) noexcept {
@@ -52,9 +48,7 @@ struct Xorshift64 {
     }
 
     /// Uniform double in [0, 1).
-    double unit_double() noexcept {
-        return static_cast<double>(next() >> 11) * 0x1.0p-53;
-    }
+    double unit_double() noexcept { return rng::unit_double(next()); }
 
     bool coin(double p) noexcept { return unit_double() < p; }
 };
@@ -152,7 +146,7 @@ inline std::shared_ptr<arrow::DataType> arrow_type_for(ColType ct) {
 
 template <typename BuilderT, typename T>
 std::shared_ptr<arrow::Array> gen_int(
-    int64_t rows, Xorshift64& rng, double null_frac, T lo, T hi)
+    int64_t rows, Draws& rng, double null_frac, T lo, T hi)
 {
     BuilderT b;
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -184,7 +178,7 @@ std::shared_ptr<arrow::Array> gen_sequential(int64_t rows) {
 }
 
 inline std::shared_ptr<arrow::Array> gen_bool(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::BooleanBuilder b;
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -201,7 +195,7 @@ inline std::shared_ptr<arrow::Array> gen_bool(
 
 template <typename BuilderT, typename T>
 std::shared_ptr<arrow::Array> gen_float(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     BuilderT b;
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -217,7 +211,7 @@ std::shared_ptr<arrow::Array> gen_float(
 }
 
 inline std::shared_ptr<arrow::Array> gen_string(
-    int64_t rows, const std::string& col_name, Xorshift64& rng, double null_frac)
+    int64_t rows, const std::string& col_name, Draws& rng, double null_frac)
 {
     arrow::StringBuilder b;
     auto avg_len = static_cast<int64_t>(col_name.size()) + 9;  // "prefix_0000001"
@@ -242,7 +236,7 @@ inline std::shared_ptr<arrow::Array> gen_string(
 
 /// DATE32: days since epoch, cycling through ~27 years.
 inline std::shared_ptr<arrow::Array> gen_date32(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::Date32Builder b;
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -259,7 +253,7 @@ inline std::shared_ptr<arrow::Array> gen_date32(
 
 /// TIME64[ns]: time of day (nanoseconds since midnight).
 inline std::shared_ptr<arrow::Array> gen_time64(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::Time64Builder b(arrow::time64(arrow::TimeUnit::NANO),
                           arrow::default_memory_pool());
@@ -284,7 +278,7 @@ inline std::shared_ptr<arrow::Array> gen_time64(
 
 /// TIMESTAMP[µs]: microseconds since epoch, base at 2020-01-01.
 inline std::shared_ptr<arrow::Array> gen_timestamp(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::TimestampBuilder b(arrow::timestamp(arrow::TimeUnit::MICRO),
                               arrow::default_memory_pool());
@@ -304,7 +298,7 @@ inline std::shared_ptr<arrow::Array> gen_timestamp(
 
 /// DURATION[µs]: microsecond intervals.
 inline std::shared_ptr<arrow::Array> gen_duration(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::DurationBuilder b(arrow::duration(arrow::TimeUnit::MICRO),
                              arrow::default_memory_pool());
@@ -322,7 +316,7 @@ inline std::shared_ptr<arrow::Array> gen_duration(
 
 /// BINARY: variable-length random bytes (1–16 bytes per row).
 inline std::shared_ptr<arrow::Array> gen_binary(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::BinaryBuilder b;
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -347,7 +341,7 @@ inline std::shared_ptr<arrow::Array> gen_binary(
 /// Generates raw bytes directly — no hex formatting overhead.
 /// Version 4 and variant 1 bits set for UUID compliance.
 inline std::shared_ptr<arrow::Array> gen_uuid(
-    int64_t rows, Xorshift64& rng, double null_frac)
+    int64_t rows, Draws& rng, double null_frac)
 {
     arrow::FixedSizeBinaryBuilder b(arrow::fixed_size_binary(16));
     arrow_bridge::check(b.Reserve(rows), "generating a column");
@@ -382,7 +376,7 @@ struct ColumnSpec {
 
 /// Generate a single Arrow array for a column spec.
 inline std::shared_ptr<arrow::Array> generate_column(
-    const ColumnSpec& spec, int64_t rows, Xorshift64& rng, double null_frac)
+    const ColumnSpec& spec, int64_t rows, Draws& rng, double null_frac)
 {
     switch (spec.type) {
         case ColType::Int8:
@@ -438,7 +432,7 @@ inline std::shared_ptr<arrow::RecordBatch> generate_batch(
     if (rows <= 0) throw pygim::errors::invalid_value("rows must be positive");
     if (null_fraction < 0.0 || null_fraction > 1.0) throw pygim::errors::invalid_value("null_fraction must be in [0.0, 1.0]");
     if (columns.empty()) throw pygim::errors::invalid_value("schema must have at least one column");
-    Xorshift64 rng(seed);
+    Draws rng(seed);
 
     std::vector<std::shared_ptr<arrow::Field>>  fields;
     std::vector<std::shared_ptr<arrow::Array>>  arrays;

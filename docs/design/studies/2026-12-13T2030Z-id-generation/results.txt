@@ -1,0 +1,87 @@
+6afe3ffbfce55ca6
+96d55a8cc510140a
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+
+128 bits (Uuid, Id) — ns per id per thread, min / median of 9 interleaved runs; +work: the work alone (37.8 ns at 1 thr, 48.4 at 8) taken off
+| way                                            | valid | 1 thr         | 8 thr         | 16 thr        | 1 thr + work  | 8 thr + work  |
+|---|---|---:|---:|---:|---:|---:|
+| on the fly: xoshiro256++ per thread            | ok |   3.1 /   3.3 |   3.2 /   3.5 |   6.8 /   7.5 |   3.1 /   4.0 |  -3.1 /   8.7 | n=1048576
+| table per thread, 16, xoshiro256++             | ok |   3.7 /   4.0 |   4.1 /   6.1 |   8.6 /   8.9 |   2.6 /   3.2 |   0.7 /  12.9 | n=1048576
+| table per thread, 256, xoshiro256++            | ok |   4.0 /   4.4 |   4.3 /   5.9 |   8.5 /   8.9 |   2.5 /   3.2 |   5.8 /  10.9 | n=1048576
+| table per thread, 4096, xoshiro256++           | ok |   3.6 /   3.7 |   4.0 /   5.8 |   6.1 /   8.4 |   1.3 /   2.2 |   4.0 /   7.5 | n=1048576
+| table per thread, 256, xoshiro256++ AVX2 x4    | ok |   2.0 /   2.2 |   2.2 /   3.6 |   5.8 /   5.9 |   0.7 /   1.3 |   2.1 /   8.2 | n=1048576
+| on the fly: AES-128 of a counter, per thread   | ok |   3.3 /   3.5 |   3.7 /   5.6 |   8.4 /   8.7 |   5.3 /   5.6 |   5.9 /  14.3 | n=1048576
+| on the fly: SplitMix64 per thread              | ok |   2.1 /   2.4 |   2.3 /   4.1 |   6.2 /   6.4 |   2.1 /   2.5 |   3.3 /  11.0 | n=1048576
+| on the fly: mt19937_64 per thread              | ok |   5.3 /   5.4 |   5.7 /   7.9 |  12.1 /  13.3 |   4.1 /   4.8 |   9.2 /  15.4 | n=1048576
+| one generator, one lock                        | ok |   6.2 /   7.2 | 209.6 / 227.5 | 454.1 / 648.1 |   5.8 /   7.9 | 627.2 / 635.1 | n=131072
+| one atomic counter + prefix (not random)       | unique |   1.8 /   2.1 |  76.8 /  79.0 | 162.9 / 168.1 |   1.7 /   2.7 |  75.3 /  78.6 | n=131072
+| on the fly: RDRAND (the CPU)                   | ok |  33.6 /  35.0 |  38.6 /  43.6 |  79.8 /  80.4 |  36.4 /  43.9 |  34.0 /  70.7 | n=32768
+| table per thread, 4 KiB of getrandom           | ok |  21.5 /  22.8 |  22.8 /  28.3 |  40.8 /  52.1 |  20.1 /  22.2 |  14.3 /  43.5 | n=131072
+| getrandom per id (a system call)               | ok |  37.1 /  43.6 |  43.6 /  51.0 |  68.1 /  93.6 |  36.9 /  43.8 |  31.5 /  73.4 | n=16384
+
+256 bits (Id256) — ns per id per thread, min / median of 9 interleaved runs; +work: the work alone (37.8 ns at 1 thr, 47.5 at 8) taken off
+| way                                            | valid | 1 thr         | 8 thr         | 16 thr        | 1 thr + work  | 8 thr + work  |
+|---|---|---:|---:|---:|---:|---:|
+| on the fly: xoshiro256++ per thread            | ok |   8.1 /   8.3 |   8.1 /   9.1 |  15.8 /  15.9 |   3.2 /   3.9 |   0.2 /  14.5 | n=524288
+| table per thread, 16, xoshiro256++             | ok |   5.3 /   6.1 |   5.6 /   8.1 |   9.3 /  14.1 |   4.7 /   5.4 |   5.3 /  10.2 | n=524288
+| table per thread, 256, xoshiro256++            | ok |   5.4 /   5.9 |   5.7 /   6.8 |   9.8 /  14.2 |   3.6 /   4.6 |   6.1 /  15.3 | n=524288
+| table per thread, 4096, xoshiro256++           | ok |   5.5 /   5.6 |   5.8 /   8.2 |  13.6 /  14.1 |   4.4 /   5.1 |   3.5 /  16.7 | n=524288
+| table per thread, 256, xoshiro256++ AVX2 x4    | ok |   3.4 /   3.8 |   4.8 /   5.0 |   5.2 /   8.6 |   2.1 /   2.7 |   8.2 /  13.5 | n=524288
+| on the fly: AES-128 of a counter, per thread   | ok |   5.7 /   6.2 |   6.2 /   8.1 |  13.9 /  14.9 |   6.9 /   7.8 |  11.8 /  17.4 | n=524288
+| on the fly: SplitMix64 per thread              | ok |   7.9 /   8.4 |   8.4 /   8.9 |  15.8 /  16.5 |   4.5 /   5.0 |   4.7 /  16.0 | n=524288
+
+1024 bits (Id1024) — ns per id per thread, min / median of 9 interleaved runs; +work: the work alone (37.6 ns at 1 thr, 46.0 at 8) taken off
+| way                                            | valid | 1 thr         | 8 thr         | 16 thr        | 1 thr + work  | 8 thr + work  |
+|---|---|---:|---:|---:|---:|---:|
+| on the fly: xoshiro256++ per thread            | ok |  15.0 /  16.9 |  15.8 /  26.4 |  41.9 /  42.9 |  11.7 /  13.8 |   5.4 /  42.2 | n=131072
+| table per thread, 16, xoshiro256++             | ok |  15.6 /  16.6 |  17.4 /  28.7 |  33.6 /  45.9 |  14.1 /  15.8 |   7.9 /  29.2 | n=131072
+| table per thread, 256, xoshiro256++            | ok |  15.1 /  15.6 |  16.8 /  29.3 |  32.9 /  45.5 |  13.3 /  15.9 |  14.9 /  52.5 | n=131072
+| table per thread, 4096, xoshiro256++           | ok |  15.2 /  15.8 |  17.1 /  27.7 |  34.7 /  45.9 |  13.6 /  17.4 |   8.1 /  32.6 | n=131072
+| table per thread, 256, xoshiro256++ AVX2 x4    | ok |   8.6 /   8.8 |  12.6 /  15.0 |  19.2 /  22.7 |   6.9 /  10.1 |   5.3 /  35.5 | n=131072
+| on the fly: AES-128 of a counter, per thread   | ok |  14.6 /  15.5 |  15.7 /  26.2 |  39.3 /  42.0 |  15.3 /  18.3 |  12.9 /  36.3 | n=131072
+| on the fly: SplitMix64 per thread              | ok |  16.5 /  17.8 |  18.1 /  29.6 |  34.6 /  49.2 |  14.5 /  16.1 |  16.3 /  44.2 | n=131072
+Python 3.12.13, GIL on; ns per id per thread, min / median of 7, n=200000
+| way | 1 thr | 8 thr |
+|---|---:|---:|
+| uuid.uuid4() | 1252 / 1258 | 159451 / 159765 |
+| os.urandom(16) | 376 / 380 | 156496 / 157149 |
+| uuid.UUID(bytes=os.urandom(16)) | 1254 / 1264 | 158926 / 160302 |
+| object() (an object, no id) | 28 / 29 | 234 / 238 |
+Python 3.14.10, GIL off; ns per id per thread, min / median of 7, n=200000
+| way | 1 thr | 8 thr |
+|---|---:|---:|
+| uuid.uuid4() | 965 / 984 | 2435 / 2449 |
+| os.urandom(16) | 361 / 370 | 444 / 461 |
+| uuid.UUID(bytes=os.urandom(16)) | 1321 / 1338 | 2305 / 2344 |
+| object() (an object, no id) | 32 / 34 | 36 / 45 |
+
+breakdown.cpp (one thread, no harness):
+| step | ns per 128-bit id |
+|---|---:|
+| fill 256 ids, one stream (scalar) | 1.50 |
+| fill 256 ids, four streams (AVX2), with the v4 bits | 0.89 |
+| fill 256 ids, four streams (AVX2), raw words only | 0.58 |
+| read one id back from the full table | 0.23 |
+| make one id on the fly, one stream, no table | 1.49 |
+
+table_take.cpp (one thread):
+global pointer, refill out of line       2.30
+thread_local pointer, out of line        3.58
+thread_local pointer, out of line, no [[unlikely]] 3.53
+thread_local pointer, refill inline      3.52
+thread_local pointer, fill as for (auto& w : x)  7.11
+bench's block_xoshiro<2,256>             3.92
+
+rng_bench.cpp: core/rng's bulk fill (its rng/core.h, copied from branch core/rng as rng_core.h), best of 15 (3 at 1 GiB):
+|   1024 KiB | AVX2   | 1 thr | 0.223 ns per u64 |  35.8 GB/s |
+|   1024 KiB | AVX2   | 8 thr | 0.223 ns per u64 |  35.8 GB/s |
+|   1024 KiB | scalar | 1 thr | 1.008 ns per u64 |   7.9 GB/s |
+|   1024 KiB | scalar | 8 thr | 0.965 ns per u64 |   8.3 GB/s |
+|   8192 KiB | AVX2   | 1 thr | 0.222 ns per u64 |  36.0 GB/s |
+|   8192 KiB | AVX2   | 8 thr | 0.196 ns per u64 |  40.7 GB/s |
+|   8192 KiB | scalar | 1 thr | 0.855 ns per u64 |   9.4 GB/s |
+|   8192 KiB | scalar | 8 thr | 0.360 ns per u64 |  22.2 GB/s |
+| 1048576 KiB | AVX2   | 1 thr | 0.367 ns per u64 |  21.8 GB/s |
+| 1048576 KiB | AVX2   | 8 thr | 0.317 ns per u64 |  25.2 GB/s |
+| 1048576 KiB | scalar | 1 thr | 0.908 ns per u64 |   8.8 GB/s |
+| 1048576 KiB | scalar | 8 thr | 0.429 ns per u64 |  18.7 GB/s |
