@@ -1,14 +1,18 @@
 # -*- coding: utf-8 -*-
 """pygim.Uuid and pygim.Id are random: these pin what randomness owes them. No two threads make the
 same id, a forked child makes none its parent makes, and every bit that is not a version or a
-variant bit is a fair coin. docs/examples/primitives/example_03_uuid.py and example_04_id.py pin the
-API itself."""
+variant bit is a fair coin. They also pin how making many behaves when the count is too large, a
+signal arrives or other threads wait. docs/examples/primitives/example_03_uuid.py and
+example_04_id.py pin the API itself."""
 
+import gc
 import os
 import pickle
+import signal
 import subprocess
 import sys
 import threading
+import time
 import uuid
 
 import pytest
@@ -57,11 +61,140 @@ assert not ids(child) & ids(parent), "the child repeated its parent"
 """
 
 
+def _in_a_process_of_its_own(code):
+    ran = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert ran.returncode == 0, f"exit {ran.returncode}: {ran.stderr}"
+
+
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="the system has no fork")
 def test_a_forked_child_makes_none_of_the_ids_its_parent_makes():
     """In a process of its own: the suite's threads make forking it unsafe."""
-    ran = subprocess.run([sys.executable, "-c", FORK], capture_output=True, text=True, timeout=60)
-    assert ran.returncode == 0, ran.stderr
+    _in_a_process_of_its_own(FORK)
+
+
+TOO_MANY = """
+import sys
+from pygim import Id, Uuid, mass_make
+from pygim.errors import GimOverflowError
+
+
+def refused_with(error, cls, n, **options):
+    try:
+        mass_make(cls, n, **options)
+    except error:
+        return True
+    raise AssertionError(f"{cls.__name__} {options} made {n}")
+
+
+for cls, width, options in ((Uuid, 16, {}), (Id, 16, {}), (Id, 128, {"bits": 1024})):
+    wraps = 2 * (sys.maxsize // width + 1)   # this many ids' bytes are 2**64, which a size wraps to 0
+    for n in (wraps // 2, wraps, wraps + 1, sys.maxsize):
+        refused_with(GimOverflowError, cls, n, into=bytes, **options)
+        refused_with(MemoryError, cls, n, **options)
+    refused_with(MemoryError, cls, sys.maxsize // width - 8, into=bytes, **options)   # a size, and no memory for it
+"""
+
+
+def test_more_ids_than_an_object_can_hold_are_refused():
+    """In a process of its own: bytes made for a size that wrapped are written past their end."""
+    _in_a_process_of_its_own(TOO_MANY)
+
+
+SIGNALS = """
+import gc
+import signal
+import time
+from pygim import Id, Uuid, mass_make
+
+
+class Stop(Exception): ...
+
+
+def call(cls, n, into, stop_after=0):
+    '''How long one call took, and how many unfinished lists the handler that stopped it was handed.'''
+    unfinished = 0
+
+    def stop(*_):
+        nonlocal unfinished
+        unfinished = sum(type(o) is list and len(o) == n for o in gc.get_objects())
+        raise Stop
+
+    signal.signal(signal.SIGALRM, stop)
+    begin = time.perf_counter()
+    signal.setitimer(signal.ITIMER_REAL, stop_after)
+    try:
+        mass_make(cls, n, into=into)
+    except Stop:
+        pass
+    return time.perf_counter() - begin, unfinished
+
+
+for cls in (Uuid, Id):
+    for n, into in ((300_000, list), (12_000_000, bytes)):
+        whole = min(call(cls, n, into)[0] for _ in range(3))
+        stopped = [call(cls, n, into, stop_after=0.001) for _ in range(3)]
+        soonest = min(took for took, _ in stopped)
+        what = f"{cls.__name__} into {into.__name__}"
+        assert soonest < 0.75 * whole, f"{what}: stopped after {soonest:.3f} s, a whole call takes {whole:.3f} s"
+        assert not any(seen for _, seen in stopped), f"{what}: the collector handed out a list with empty slots"
+"""
+
+
+@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="the system has no interval timer")
+def test_a_signal_stops_the_making_of_many_and_sees_no_half_made_list():
+    """As Ctrl-C does. In a process of its own: a signal handler is the whole process's."""
+    _in_a_process_of_its_own(SIGNALS)
+
+
+@pytest.mark.parametrize("cls", [Uuid, Id])
+def test_a_finished_list_is_the_collectors_again(cls):
+    assert gc.is_tracked(mass_make(cls, 3)) and gc.is_tracked(mass_make(cls, 0))
+
+
+def test_a_long_packed_fill_lets_other_threads_run_and_leaves_no_gap():
+    """A thread that looks at the clock every millisecond sees the middle of the fill, not only its
+    ends. The fill stops for signals on the way and goes on where it stopped."""
+    n, seen, done = 8_000_000, [], threading.Event()
+
+    def look():
+        while not done.wait(0.001):
+            seen.append(time.perf_counter())
+
+    looking = threading.Thread(target=look)
+    looking.start()
+    try:
+        begin = time.perf_counter()
+        packed = mass_make(Uuid, n, into=bytes)
+        end = time.perf_counter()
+    finally:
+        done.set()
+        looking.join()
+    quarter = (end - begin) / 4
+    assert any(begin + quarter < t < end - quarter for t in seen)
+    assert {Uuid.from_bytes(packed[16 * i:16 * i + 16]).version for i in (*range(0, n, 997), n - 1)} == {4}
+
+
+@pytest.mark.parametrize("cls, options, n", [(Uuid, {}, 40_000), (Id, {}, 40_000), (Id, {"bits": 1024}, 5_000)])
+def test_threads_packing_at_once_repeat_no_id(cls, options, n):
+    """Batches on both sides of the size from which a fill goes without the GIL."""
+    packed = [[] for _ in range(8)]
+    start = threading.Barrier(8)
+
+    def pack(out):
+        start.wait()
+        for count in (1, 7, n):
+            out.append(mass_make(cls, count, into=bytes, **options))
+
+    threads = [threading.Thread(target=pack, args=(out,)) for out in packed]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    width = len(packed[0][0])
+    every = [b[i:i + width] for out in packed for b in out for i in range(0, len(b), width)]
+    assert len(set(every)) == len(every) == 8 * (n + 8)
+    if cls is Uuid:
+        assert {Uuid.from_bytes(b).version for b in every} == {4}
 
 
 def _bit_counts(ids, bits):

@@ -26,6 +26,7 @@ it makes many of any kind of object.
 | the same | `mass_make(Uuid, 1000, into=bytes)` | 16 000 bytes; every 16 are one version 4 id |
 | `class OrderId(Uuid)` with its own `__init__` | `mass_make(OrderId, 10)` | ten `OrderId`s, each `__init__` run |
 | a class whose fourth call raises `LookupError` | `mass_make(cls, 10)` | that `LookupError`; the three made are freed |
+| any class | Ctrl-C while `mass_make(cls, 100_000_000)` runs | `KeyboardInterrupt`; what was made is freed |
 
 ## The call
 
@@ -34,7 +35,7 @@ it makes many of any kind of object.
 | Part | Meaning |
 |---|---|
 | `cls` | what is called: a class, or any callable. Positional only, so a class may take a keyword named `cls` or `n`. |
-| `n` | how many, an int. Below 0 raises `InvalidValueError`; not an int, `ArgumentError`. |
+| `n` | how many, an int. Below 0 raises `InvalidValueError`; not an int, `ArgumentError`. More ids than a `bytes` object can hold raise `GimOverflowError`; more of anything than there is memory for, Python's `MemoryError`. |
 | `*args`, `**kwargs` | passed unchanged to every call |
 | `into` | what the objects come in: `list`, or `bytes` for a class whose hook writes them. Anything else raises `GimOptionError`. |
 
@@ -56,11 +57,23 @@ mass_make(Uuid, 1000)
                                 no  -> call cls(*args, **kwargs) n times into a list
 ```
 
-`Uuid`'s hook takes 2000 numbers from the kernel's engine at once and makes the 1000 objects from
-them. The hook is looked up once for the whole call, not once an object.
+`Uuid`'s hook makes the 1000 objects itself, each with its number from the kernel's engine, and calls
+nothing of Python's between them. The hook is looked up once for the whole call, not once an object.
 
-Until the list is full the garbage collector does not track it, so no other code can find a list with
-empty slots. Ctrl-C stops a long loop.
+One helper fills every list, the plain loop's and the hooks' alike: `filled_list`, in
+`utils/adapter_utils.h`. Until the list is full the garbage collector does not track it, so no other
+code can find a list with empty slots. Every 1024 objects it handles signals, so Ctrl-C stops a long
+call.
+
+## Threads
+
+Making an object needs the GIL, so threads that make objects take turns. Packed ids are not objects:
+from 512 KiB on (32,768 ids of 128 bits), `into=bytes` writes them without the GIL, and threads that
+pack at once run side by side.
+
+A shorter fill keeps the GIL. A thread that lets go of it waits its turn to take it back, and among
+busy threads that wait is longer than a short fill. A long fill takes the GIL back every 64 MiB to
+handle signals, so Ctrl-C stops it too.
 
 ## The hook
 
@@ -125,7 +138,7 @@ here.
 
 `src/_pygim_fast/each/mass_make.h` holds it, bound by `each/bindings.cpp` beside `each`: one
 applies a call to the objects you have, the other makes the objects. `Uuid`'s and `Id`'s hooks are in
-`utils/ids_adapter.h`.
+`utils/ids_adapter.h`, with the two sizes above beside the fill they govern.
 
 The API, by example: `docs/examples/each/example_02_mass_make.py`. The edges:
 `tests/unittests/test_mass_make.py`, which also holds the plain loop to

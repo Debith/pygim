@@ -78,16 +78,6 @@ public:
         Source::take(w);
         return as_v4(w[0], w[1]);
     }
-    /// `out.size() / 2` new version 4 ids as words, two an id, most significant first.
-    template <rng::fresh_numbers Source = rng::fresh>
-    static void make_words(std::span<std::uint64_t> out) {
-        Source::take(out);
-        for (std::size_t i = 0; i + 1 < out.size(); i += 2) {
-            const uuid u = as_v4(out[i], out[i + 1]);
-            out[i] = u.m_hi;
-            out[i + 1] = u.m_lo;
-        }
-    }
 
     [[nodiscard]] static constexpr uuid from_words(std::uint64_t hi, std::uint64_t lo) noexcept { return uuid(hi, lo); }
     /// The same bits with version 4's version and variant set: random words made a version 4 id.

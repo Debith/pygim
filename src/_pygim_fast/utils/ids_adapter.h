@@ -19,13 +19,13 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include <pybind11/pybind11.h>
 #include <pybind11/operators.h>
 
 #include "../core/primitives/ids.h"
 #include "../errors/adapter.h"
+#include "adapter_utils.h"
 
 namespace pygim::adapter {
 
@@ -63,21 +63,6 @@ inline bool wants_bytes(const py::object& into, std::string_view what) {
     if (into.is(py::handle(reinterpret_cast<PyObject*>(&PyBytes_Type)))) return true;
     if (into.is(py::handle(reinterpret_cast<PyObject*>(&PyList_Type)))) return false;
     errors::raise(&errors::table::argument_error, std::string(what) + "s come into a list or bytes, not " + std::string(py::repr(into)));
-}
-/// A list of `n` values, the i-th made by `make(i)`.
-template <class Make>
-py::list list_of(py::ssize_t n, Make&& make) {
-    py::list out(n);
-    for (py::ssize_t i = 0; i < n; ++i) out[i] = py::cast(make(static_cast<std::size_t>(i)));
-    return out;
-}
-/// A bytes object of `size` bytes, written in place by `fill`.
-template <class Fill>
-py::bytes bytes_of(std::size_t size, Fill&& fill) {
-    PyObject* out = PyBytes_FromStringAndSize(nullptr, static_cast<py::ssize_t>(size));
-    if (out == nullptr) throw py::error_already_set();
-    fill(reinterpret_cast<std::uint8_t*>(PyBytes_AS_STRING(out)));
-    return py::reinterpret_steal<py::bytes>(out);
 }
 
 inline uuid uuid_of_bytes(const std::string& b) {
@@ -121,7 +106,9 @@ inline id id_of_bytes(const std::string& b) {
     return *parsed;
 }
 inline py::bytes id_bytes(const id& i) {
-    return bytes_of(i.bits() / 8, [&](std::uint8_t* out) { i.bytes(std::span(out, i.bits() / 8)); });
+    std::uint8_t b[id::max_bits / 8];
+    i.bytes(b);
+    return py::bytes(reinterpret_cast<const char*>(b), i.bits() / 8);
 }
 /// `words` new words, written most significant byte first, a chunk at a time from the stack;
 /// `shape` sets a chunk's fixed bits (a uuid's version and variant) before it is written.
@@ -139,6 +126,37 @@ void write_fresh(std::uint8_t* out, std::size_t words, Shape&& shape) {
         }
         done += k;
     }
+}
+/// A packed fill of this many bytes or more goes without the GIL, so other threads run beside it. A
+/// shorter one keeps it: a thread that lets go waits its turn to take it back, and among busy
+/// threads that wait is longer than the fill.
+inline constexpr std::size_t long_fill = std::size_t{512} << 10;
+/// After this many bytes a long fill takes the GIL back to handle signals, so Ctrl-C stops it.
+inline constexpr std::size_t between_signals = std::size_t{64} << 20;
+
+/// `n` new ids of `each` bytes, end to end: write_fresh straight into the bytes object.
+template <class Shape>
+py::bytes packed(py::ssize_t n, std::size_t each, Shape shape) {
+    // Looked at before it is multiplied: a size that wraps makes a short object, written past its end.
+    if (static_cast<std::size_t>(n) > (PY_SSIZE_T_MAX - sizeof(PyBytesObject)) / each)
+        errors::raise(&errors::table::overflow_error,
+                      std::to_string(n) + " ids of " + std::to_string(each) + " bytes do not fit a bytes object");
+    const std::size_t size = static_cast<std::size_t>(n) * each;
+    auto out = py::reinterpret_steal<py::bytes>(PyBytes_FromStringAndSize(nullptr, static_cast<py::ssize_t>(size)));
+    if (!out) throw py::error_already_set();
+    auto* const to = reinterpret_cast<std::uint8_t*>(PyBytes_AS_STRING(out.ptr()));
+    if (size < long_fill) {
+        write_fresh(to, size / 8, shape);
+        return out;
+    }
+    for (std::size_t at = 0; at < size; at += between_signals) {
+        {
+            const py::gil_scoped_release others_run;   // `out` is this call's alone until it returns
+            write_fresh(to + at, std::min(between_signals, size - at) / 8, shape);
+        }
+        if (PyErr_CheckSignals() != 0) throw py::error_already_set();
+    }
+    return out;
 }
 }  // namespace ids_detail
 
@@ -167,20 +185,14 @@ inline void bind_ids(pybind11::module_& m) {
         .def_static("from_int", [](const py::object& n) { return uuid_of_bytes(int_bytes(n, 16, "Uuid.from_int()")); }, py::arg("value"),
                     "The id whose 128 bits are this int, as uuid.UUID(int=...).")
         .def_static("__massmake__", [](py::ssize_t n, const py::object& into) -> py::object {
-                        if (!wants_bytes(into, "Uuid")) {
-                            std::vector<std::uint64_t> words(2 * static_cast<std::size_t>(count_of(n)));
-                            uuid::make_words(words);
-                            return list_of(n, [&](std::size_t i) { return uuid::from_words(words[2 * i], words[2 * i + 1]); });
-                        }
-                        const std::size_t words = 2 * static_cast<std::size_t>(count_of(n));
-                        return bytes_of(8 * words, [&](std::uint8_t* out) {
-                            write_fresh(out, words, [](std::span<std::uint64_t> w) {
-                                for (std::size_t i = 0; i < w.size(); i += 2) {
-                                    const uuid u = uuid::from_words(w[i], w[i + 1]).as_version_4();
-                                    w[i] = u.hi();
-                                    w[i + 1] = u.lo();
-                                }
-                            });
+                        if (!wants_bytes(into, "Uuid"))
+                            return filled_list(count_of(n), [](py::ssize_t) { return py::cast(uuid::make()).release().ptr(); });
+                        return packed(count_of(n), 16, [](std::span<std::uint64_t> w) {
+                            for (std::size_t i = 0; i < w.size(); i += 2) {
+                                const uuid u = uuid::from_words(w[i], w[i + 1]).as_version_4();
+                                w[i] = u.hi();
+                                w[i + 1] = u.lo();
+                            }
                         });
                     }, py::arg("n"), py::kw_only(), py::arg("into"),
                     "pygim.mass_make's way to n new version 4 ids: a list, or 16 * n bytes end to end,\n"
@@ -233,9 +245,9 @@ inline void bind_ids(pybind11::module_& m) {
                     "The id of `bits` bits (128 unless told) whose value is this int.")
         .def_static("__massmake__", [](py::ssize_t n, const py::object& bits, const py::object& into) -> py::object {
                         const std::size_t b = bits_of(bits);
-                        if (!wants_bytes(into, "Id")) return list_of(count_of(n), [&](std::size_t) { return id::make(b); });
-                        const std::size_t words = static_cast<std::size_t>(count_of(n)) * (b / 64);
-                        return bytes_of(8 * words, [&](std::uint8_t* out) { write_fresh(out, words, [](std::span<std::uint64_t>) {}); });
+                        if (!wants_bytes(into, "Id"))
+                            return filled_list(count_of(n), [b](py::ssize_t) { return py::cast(id::make(b)).release().ptr(); });
+                        return packed(count_of(n), b / 8, [](std::span<std::uint64_t>) {});
                     }, py::arg("n"), py::kw_only(), py::arg("bits") = py::none(), py::arg("into"),
                     "pygim.mass_make's way to n new ids: a list, or their bytes end to end, bits / 8 each.")
         .def_property_readonly("bits", &id::bits, "The width in bits.")
