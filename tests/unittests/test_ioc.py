@@ -571,7 +571,7 @@ def test_service_descriptor_construction_and_lifecycle_property():
 
 def test_a_descriptor_equals_one_built_from_the_same_parts(container):
     """A registration is a value: what one is expected to be is built and compared, not read back
-    part by part. Debith on PR #39, of an example reading a query's parts: "This could be q == Query(...)"."""
+    part by part."""
     class IService:
         pass
 
