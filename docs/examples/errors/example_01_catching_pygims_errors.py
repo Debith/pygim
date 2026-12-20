@@ -21,7 +21,7 @@ import pickle
 from pygim.errors import GimError, GimOptionError, MissingKeyError
 from pygim.utils import gimdict
 
-STRATEGIES = ("sum", "max", "min", "replace")  # the merge strategies gimdict knows by name
+STRATEGIES = ("replace", "extend", "union", "deep", "sum", "max", "min")  # the merge strategies gimdict knows by name
 
 # ----------------------------------------------------------------------------
 # 1. The classes: pygim's, and Python's too
@@ -69,7 +69,7 @@ assert isinstance(caught, GimOptionError)          # it caught pygim's class all
 # ----------------------------------------------------------------------------
 assert caught.value == "AVG"
 assert caught.options == STRATEGIES
-assert str(caught) == "Given input ``AVG`` not among: sum, max, min, replace"
+assert str(caught) == "Given input ``AVG`` not among: replace, extend, union, deep, sum, max, min"
 
 # The options are data, not only text: a caller can act on them. Here, a name
 # given in the wrong case is matched against the names the error lists.

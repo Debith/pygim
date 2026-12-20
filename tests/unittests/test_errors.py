@@ -247,4 +247,4 @@ def test_an_extension_that_raises_pygims_errors_imports_on_its_own():
 def test_an_extension_raises_the_class_pygim_errors_made(strategy):
     with pytest.raises(GimOptionError) as raised:
         utils.gimdict().set_default_strategy(strategy)
-    assert (raised.value.value, raised.value.options) == (strategy, ("sum", "max", "min", "replace"))
+    assert (raised.value.value, raised.value.options) == (strategy, ("replace", "extend", "union", "deep", "sum", "max", "min"))
