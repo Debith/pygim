@@ -8,8 +8,11 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <format>
+#include <string_view>
 #include "core_utils.h"
 #include "adapter_utils.h"
+#include "python_names.h"
 #include "memory.h"
 #include "../core/primitives/duration.h"
 #include "../core/primitives/timestamp.h"
@@ -302,14 +305,13 @@ PYBIND11_MODULE(utils, m) {
     pygim::errors::load();
     m.doc() = "Utilities for Python.";
     m.def("is_dunder",
-          py::overload_cast<const std::string &>(&is_dunder),
-          "Check if a std::string is a Python dunder name");
-    m.def("is_dunder",
-          py::overload_cast<const py::str &>(&is_dunder),
-          "Check if a py::str is a Python dunder name");
+          [](std::string_view name) { return pygim::python_names::is_dunder(name); },
+          py::arg("name"),
+          "Whether ``name`` is a dunder, by Python's own rule (enum._is_dunder): longer than four "
+          "characters, two underscores at each end, and neither pair part of a longer run of underscores.");
 
     m.def("to_csv",
-          py::overload_cast<std::vector<std::string>, bool>(&to_csv),
+          py::overload_cast<pygim::Strings, bool>(&to_csv),
           "Convert a vector of strings to a CSV string");
 
     m.def("format_bytes_per_second",
