@@ -24,8 +24,9 @@ Every strategy gives the same numbers with AVX2 as without it. A seed's bulk fil
 numbers at any thread count and however the calls split it.
 
 A forked child seeds itself again before its next number, so it never repeats what its parent draws
-next. `kernel/platform/process.h`'s `at_fork` counts forks, and each thread's table checks that
-count when it is refilled.
+next. `kernel/platform/process.h`'s `at_fork` counts forks, and a thread compares that count at every
+call. Where the system has no memory for the hook a fork would go uncounted, so every call seeds
+again instead: slower, and still nothing a child shares with its parent.
 
 The streams come from the seed by SplitMix64 (`rng::derive_stream`), the derivation datagen's
 generator used before. datagen now draws from the engine (stream 0 of its seed), so one seed still

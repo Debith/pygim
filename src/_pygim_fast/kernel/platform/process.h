@@ -41,8 +41,9 @@ namespace pygim::platform {
 /// signals, nothing.
 ///
 /// at_fork(prepare, parent, child) calls `prepare` before a fork, and `parent` and `child` after it
-/// in each process: the hooks pthread_atfork sets, for a lock that must not be held across a fork.
-/// Whether they were set; where there is no fork, they are not and need not be.
+/// in each process: the hooks pthread_atfork sets, for what must not cross a fork as it is, a held
+/// lock or a generator's next numbers. Whether a fork is covered: the hooks are set, or the system
+/// has no fork. False only when it had no memory for them.
 template <class P>
 concept process_calls = std::is_nothrow_default_constructible_v<typename P::signals_blocked> &&
                         requires(const char* name, void (*hook)()) {

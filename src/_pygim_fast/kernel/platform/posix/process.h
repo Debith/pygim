@@ -38,7 +38,7 @@ public:
     using signals_blocked = posix_signals_blocked;
 
     /// pthread_atfork(prepare, parent, child); whether the hooks were set.
-    static bool at_fork(void (*prepare)(), void (*parent)(), void (*child)()) noexcept {
+    [[nodiscard]] static bool at_fork(void (*prepare)(), void (*parent)(), void (*child)()) noexcept {
         return ::pthread_atfork(prepare, parent, child) == 0;
     }
 };

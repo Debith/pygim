@@ -29,7 +29,8 @@ SANITIZERS = {
                           {"ASAN_OPTIONS": "detect_leaks=0:abort_on_error=1", "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"}),
 }
 # The standard pygim.utils is built with (setup.py's default; ext.utils.toml sets no other).
-FLAGS = ["-std=c++23", "-O1", "-g", "-fno-omit-frame-pointer", "-pthread"]
+FLAGS = ["-std=c++23", "-O1", "-g", "-fno-omit-frame-pointer", "-pthread",
+         "-Wl,--wrap=pthread_atfork"]   # the rnghook part has the system refuse a fork hook
 
 
 def compiler():

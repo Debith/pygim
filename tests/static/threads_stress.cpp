@@ -20,6 +20,7 @@
 //             ticket has left the body before the exception reaches the caller
 //   starved   a child that may start no thread at all: for_each runs on the caller, task_pool's
 //             run_here too, and ordered_pool's run_all says it could not start
+//   rnghook   rngfork where the system has no memory for a fork hook: each call seeds again instead
 //   rng       kernel/rng/: AVX2 gives the scalar path's numbers at every length and split; a seed's
 //             bulk fill is the same numbers at 1, 2 and 8 threads and however the calls split it;
 //             eight threads making ids at once make no id twice
@@ -34,6 +35,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
@@ -54,6 +56,14 @@
 #include "../../src/_pygim_fast/core/primitives/parallel.h"
 #include "../../src/_pygim_fast/kernel/rng/lanes.h"
 #include "../../src/_pygim_fast/kernel/rng/sources.h"
+
+// The linker sends every pthread_atfork call of this program here (--wrap, run_threads_stress.py), so
+// a part can have the system refuse a fork hook, as it does when it has no memory for one.
+bool g_no_room_for_hooks = false;
+extern "C" int __real_pthread_atfork(void (*)(), void (*)(), void (*)());
+extern "C" int __wrap_pthread_atfork(void (*prepare)(), void (*parent)(), void (*child)()) {
+    return g_no_room_for_hooks ? ENOMEM : __real_pthread_atfork(prepare, parent, child);
+}
 
 namespace {
 
@@ -366,6 +376,20 @@ bool rng_fork() {
     return ok;
 }
 
+// rng_fork with every fork hook refused, in a child: the hook is set once a process.
+bool rng_hook() {
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        g_no_room_for_hooks = true;
+        ::_exit(rng_fork() ? 0 : 1);
+    }
+    int status = 0;
+    ::waitpid(pid, &status, 0);
+    const bool ok = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    std::printf("rnghook %s\n", ok ? "nor did it where no fork hook could be set" : "WITH NO FORK HOOK IT DID");
+    return ok;
+}
+
 }  // namespace
 
 // Every part, or those named on the command line.
@@ -382,6 +406,7 @@ int main(int argc, char** argv) {
     part("tasks", 60, tasks);
     part("caller", 60, caller_throws);
     part("starved", 60, starved);
+    part("rnghook", 60, rng_hook);   // before the parts that draw: the hook is set once a process
     part("rng", 300, rng);
     part("rngfork", 60, rng_fork);
     std::printf("%s\n", ok ? "every part held" : "a part failed");

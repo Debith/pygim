@@ -23,8 +23,9 @@ public:
     /// Nothing: threads go unnamed here.
     static void name_this_thread(const char*) noexcept {}
 
-    /// No fork, so no hooks: never set, and never needed.
-    static bool at_fork(void (*)(), void (*)(), void (*)()) noexcept { return false; }
+    /// No fork, so every fork is covered, with no hook.
+    [[nodiscard]] static constexpr bool at_fork(void (*)(), void (*)(), void (*)()) noexcept { return true; }
 };
+static_assert(windows_process::at_fork(nullptr, nullptr, nullptr));   // false would mean a fork goes uncovered
 
 }  // namespace pygim::platform

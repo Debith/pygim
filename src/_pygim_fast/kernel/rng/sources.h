@@ -53,9 +53,14 @@ namespace pygim::rng {
 namespace detail {
 inline std::atomic<std::uint64_t> forks{0};
 inline void after_fork_in_child() noexcept { forks.fetch_add(1, std::memory_order_relaxed); }
-inline void watch_forks() noexcept {
-    static const bool hooked = platform::native_process::at_fork(nullptr, nullptr, &after_fork_in_child);
-    (void)hooked;   // where there is no fork the hook is not set, and not needed
+/// A count no fork reaches: that of numbers not seeded yet, or good for one call only.
+inline constexpr std::uint64_t never = ~std::uint64_t{0};
+/// The count of a seeding done now. It sets the hook, once a process; where the system had no memory
+/// for it a fork goes uncounted, so the count is `never` and every call seeds again: slower, and
+/// still nothing a forked child shares with its parent.
+[[nodiscard]] inline std::uint64_t forks_now() noexcept {
+    static const bool counted = platform::native_process::at_fork(nullptr, nullptr, &after_fork_in_child);
+    return counted ? forks.load(std::memory_order_relaxed) : never;
 }
 }  // namespace detail
 
@@ -86,13 +91,12 @@ private:
         lanes<Lanes> l;
         std::array<std::uint64_t, Size> table;
         std::size_t next = Size;
-        std::uint64_t forks = 0;
-        state() { detail::watch_forks(); seed(); }
+        std::uint64_t forks = detail::never;
         void seed() {
             for (auto& g : l.s) g = from_system();
             l.next_lane = 0;
             next = Size;   // a table made before a fork is the parent's: drop it
-            forks = detail::forks.load(std::memory_order_relaxed);
+            forks = detail::forks_now();
         }
         void refill() noexcept { l.fill(table.data(), Size); next = 0; }
     };
@@ -108,20 +112,17 @@ private:
 struct per_thread_direct {
     static void take(std::span<std::uint64_t> out) {
         thread_local state t;
-        if (t.forks != detail::forks.load(std::memory_order_relaxed) || !t.seeded) [[unlikely]] t.seed();
+        if (t.forks != detail::forks.load(std::memory_order_relaxed)) [[unlikely]] t.seed();
         for (auto& w : out) w = t.g.next();
     }
 
 private:
     struct state {
         xoshiro256pp g{};
-        std::uint64_t forks = 0;
-        bool seeded = false;
+        std::uint64_t forks = detail::never;
         void seed() {
-            detail::watch_forks();
             g = from_system();
-            forks = detail::forks.load(std::memory_order_relaxed);
-            seeded = true;
+            forks = detail::forks_now();
         }
     };
 };
