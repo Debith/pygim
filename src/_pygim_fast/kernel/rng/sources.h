@@ -1,6 +1,6 @@
 #pragma once
 // kernel/rng/sources.h — the ways random numbers leave the engine, each a strategy over the same
-// xoshiro256++ lanes (Debith, 2026-12-13: one engine with any number of strategies):
+// xoshiro256++ lanes: one engine with any number of strategies.
 //
 //   per_thread_table   fresh numbers for ids: each thread its own table of 1024 numbers, filled
 //                      four lanes at a time, its lanes seeded from the system; no lock and nothing
@@ -8,7 +8,7 @@
 //   per_thread_direct  the same, made one at a time from one generator, with no table.
 //   seeded_blocks      the numbers a seed gives, in order: a caller's buffer filled in blocks of
 //                      2^18 numbers, each block its own sixteen lanes derived from the seed and the
-//                      block, so any number of threads gives the same buffer (Debith, 2026-12-13).
+//                      block, so any number of threads gives the same buffer.
 //
 // Fresh numbers are never repeatable and carry no seed; seeded numbers always are. Measured
 // (docs/design/studies/2026-12-13T2030Z-id-generation/): a 128-bit id from the table 2.0 ns,

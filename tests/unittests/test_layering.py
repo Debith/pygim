@@ -61,7 +61,7 @@ def test_core_headers_include_only_core():
 
 
 # The kernel is the lowest layer: the platform's calls and the random numbers, C++ only, which
-# core sits on (Debith, 2026-12-13: "kernel level means lowest level and core sits on top of it").
+# core sits on.
 # A kernel header includes the standard library, the system's headers and other kernel headers,
 # never one above it.
 def kernel_reaches_up(root):

@@ -4,16 +4,15 @@ Status: decided and built 2026-12-13 · Owner: Debith
 
 pygim makes random numbers in one place, the kernel's engine (`src/_pygim_fast/kernel/rng/`), and
 two kinds of id on top of it, the primitives `Uuid` and `Id` (`core/primitives/ids.h`). The engine is
-C++ only. Python sees the ids, made through core, and nothing of the engine itself (Debith,
-2026-12-13: "Kernel is likely something that is not even visible to python. Everything will be
-exposed via core"). The seeded generator gets no Python name yet.
+C++ only. Python sees the ids, made through core, and nothing of the engine itself: the kernel is
+not visible to Python, and whatever Python gets is exposed through core. The seeded generator gets no
+Python name yet.
 
 ## One engine, a strategy per need
 
 There are two needs. An object being made wants one fresh id now, from any thread, with no lock. A
 caller filling a buffer wants many numbers fast, and the same numbers again for the same seed. Both
-use one generator, xoshiro256++, with a strategy for each need (Debith, 2026-12-13: "yes, assuming n
-strategies"):
+use one generator, xoshiro256++, with a strategy for each need, and a new need adds a strategy:
 
 | Strategy | For | How |
 |---|---|---|
@@ -22,8 +21,7 @@ strategies"):
 | `rng::seeded_blocks` | many numbers, the same for a seed | blocks of 2^18 numbers, each block with 16 streams derived from the seed and its index, so any thread can fill any block |
 
 Every strategy gives the same numbers with AVX2 as without it. A seed's bulk fill gives the same
-numbers at any thread count and however the calls split it (Debith, 2026-12-13, asked whether a
-seed's numbers must be the same at any thread count: "yes").
+numbers at any thread count and however the calls split it.
 
 A forked child seeds itself again before its next number, so it never repeats what its parent draws
 next. `kernel/platform/process.h`'s `at_fork` counts forks, and each thread's table checks that
@@ -57,11 +55,11 @@ about 2 ns.
 ## The ids
 
 - **`Uuid`**: 128 bits in the standard UUID form, so a database stores it as one. It makes only
-  version 4 and reads any version (Debith, 2026-12-13: "Read any, make v4"). It reads text in every
+  version 4 and reads any version, as a database may hold others. It reads text in every
   spelling `uuid.UUID` reads, bytes, an int or a `uuid.UUID`, and gives back `uuid.UUID`'s text,
   bytes, int, hex and version.
-- **`Id`**: every bit random. Its width is a number, any multiple of 64 from 128 to 1024 (Debith,
-  2026-12-13: "Id(bits=…)"), and text gives the width it was read from. Ids compare by width first,
+- **`Id`**: every bit random. Its width is a number, `Id(bits=256)`, any multiple of 64 from 128 to
+  1024, and text gives the width it was read from. Ids compare by width first,
   then by value, so ids of different widths never collide.
 - Both are values: equal, hashed and ordered by their bits; immutable; they pickle. A `Uuid` never
   equals an `Id`.

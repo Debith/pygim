@@ -7,9 +7,8 @@
 //     id::make(256)                      a new 256-bit id, every bit random
 //     id::parse_hex("0011…eeff")         the width is the text's: 32 hex digits are 128 bits
 //
-// A uuid makes only version 4 and reads any version (Debith, 2026-12-13, on reading non-v4
-// UUIDs: "Read any, make v4"); an id's width is a number, not a class per width (Debith,
-// 2026-12-13: "Id(bits=…)"). Both are values: equal, ordered and hashed by their bits, an id by
+// A uuid makes only version 4 and reads any version, as a database may hold others; an id's width
+// is a number, not a class per width. Both are values: equal, ordered and hashed by their bits, an id by
 // its width first. Their randomness is the kernel's (kernel/rng/sources.h): each thread its own
 // table, seeded from the system, with no lock between threads, and a forked child seeds again.
 //

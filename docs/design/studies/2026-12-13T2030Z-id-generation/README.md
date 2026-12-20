@@ -1,7 +1,7 @@
 # How long a random id takes: made on the fly, taken from a table, and other ways
 
-Asked by Debith, 2026-12-13: "Measure how much time it takes to generate those IDs on fly vs table
-vs other options?" The ids are pygim's `Uuid` (version 4: 122 random bits) and `Id` (every bit
+What does a random id cost when it is made on the fly, taken from a table filled in advance, or made
+another way? The ids are pygim's `Uuid` (version 4: 122 random bits) and `Id` (every bit
 random) at 128, 256 and 1024 bits.
 
 ## How it was measured

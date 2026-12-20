@@ -14,8 +14,8 @@ wide = mass_make(Id, 500, bits=256)                  # bits goes to Id
 column = mass_make(Uuid, 1_000_000, into=bytes)      # 16 000 000 bytes, end to end
 ```
 
-It began as `Uuid.many(1000)`. Debith, 2026-12-14: "Can this be like a map like function? […] Then
-it could be used for mass creation of any kind of objects?"
+It began as `Uuid.many(1000)`. As a function that takes the class, the way `map` takes a function,
+it makes many of any kind of object.
 
 ## What a caller sees
 
@@ -91,8 +91,7 @@ times.
 would be a trap: `bytes(5)` is five zero bytes, not the number 5.
 
 Python reserves `__*__` names for itself. numpy's `__array__` and pygim's `__gim__` use the form all
-the same. Debith chose `__mass_produce__` on 2026-12-14 and shortened both names on 2026-12-18:
-"`__mass_produce__` -> `__massmake__` and mass_produce to mass_make".
+the same, and so does `__massmake__`.
 
 ## What it costs
 
@@ -120,7 +119,7 @@ here.
 | Name | `mass_make`, hook `__massmake__` | `many`, an adjective that does not say what happens; `make`, `replicate`, `bulk`; `mass_produce`, the first choice, shortened before release |
 | Home | top level, `from pygim import mass_make`, built in the `each` extension | an extension of its own |
 | `Uuid.many(n)` | gone: the hook replaces it, so there is one way to make many | kept beside the hook |
-| `Uuid.many_bytes(n)` | `into=bytes` (Debith: "To me it looks like an argument rather than own function") | a second function |
+| `Uuid.many_bytes(n)` | `into=bytes`: the same job with another output, so an argument | a second function |
 
 ## Where it lives
 
