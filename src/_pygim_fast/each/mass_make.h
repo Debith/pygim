@@ -16,6 +16,7 @@
 #include <pybind11/pybind11.h>
 
 #include "../errors/adapter.h"
+#include "../utils/adapter_utils.h"
 
 namespace pygim::adapter {
 
@@ -66,19 +67,8 @@ inline py::list call_many(const py::object& cls, py::ssize_t n, const py::args& 
         names = keys;
     }
 
-    auto out = py::reinterpret_steal<py::list>(PyList_New(n));
-    if (!out) throw py::error_already_set();
-    // Until it is full the list has empty slots, so the collector, which hands out what it tracks, must not.
-    PyObject_GC_UnTrack(out.ptr());
-    constexpr py::ssize_t between_signals = 1024;   // Ctrl-C stops a loop of C calls too
-    for (py::ssize_t i = 0; i < n; ++i) {
-        PyObject* made = PyObject_Vectorcall(cls.ptr(), frame.data() + 1, args.size() | PY_VECTORCALL_ARGUMENTS_OFFSET, names.ptr());
-        if (made == nullptr) throw py::error_already_set();
-        PyList_SET_ITEM(out.ptr(), i, made);
-        if (i % between_signals == between_signals - 1 && PyErr_CheckSignals() != 0) throw py::error_already_set();
-    }
-    PyObject_GC_Track(out.ptr());
-    return out;
+    const std::size_t given = args.size() | PY_VECTORCALL_ARGUMENTS_OFFSET;
+    return filled_list(n, [&](py::ssize_t) { return PyObject_Vectorcall(cls.ptr(), frame.data() + 1, given, names.ptr()); });
 }
 
 inline py::object mass_make(const py::object& cls, const py::object& n, const py::args& args, const py::object& into,
