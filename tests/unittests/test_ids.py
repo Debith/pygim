@@ -8,6 +8,7 @@ example_04_id.py pin the API itself."""
 import gc
 import os
 import pickle
+import random
 import signal
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import uuid
 import pytest
 
 from pygim import Id, Uuid, mass_make
+from pygim.errors import InvalidValueError
 
 
 def test_threads_making_ids_at_once_make_none_twice():
@@ -242,6 +244,58 @@ def test_a_uuid_python_made_reads_in_and_back_unchanged():
 def test_a_uuid_of_another_variant_has_no_version_as_python_says():
     ncs = uuid.UUID("00000000-0000-1000-0000-000000000000")   # variant 0xx: NCS
     assert ncs.version is None and Uuid(ncs).version is None
+
+
+DIGITS = "6ba7b8109dad11d180b400c04fd430c8"
+
+
+@pytest.mark.parametrize("text", [
+    DIGITS.upper(), "{" * 300 + DIGITS + "}" * 300, "}{" + DIGITS + "{", "-" * 500 + DIGITS + "-" * 500,
+    "urn:" * 100 + "uuid:" * 100 + DIGITS, "uuurn:id:" + DIGITS, DIGITS[:9] + "urn:" + DIGITS[9:]])
+def test_text_is_read_as_uuid_reads_it_whatever_its_length(text):
+    assert str(Uuid(text)) == str(uuid.UUID(text))
+
+
+@pytest.mark.parametrize("text", [
+    "", "-", "{}", "urn:uuid:", DIGITS[1:], DIGITS + "0", DIGITS + "0" * 1000, "{" + DIGITS + "}-", "-{" + DIGITS + "}",
+    DIGITS[:5] + "}" + DIGITS[5:], "g" + DIGITS[1:]])
+def test_text_uuid_refuses_is_refused(text):
+    with pytest.raises(ValueError):
+        uuid.UUID(text)
+    with pytest.raises(InvalidValueError):
+        Uuid(text)
+
+
+def read_or_none(cls, text):
+    try:
+        return str(cls(text))
+    except ValueError:
+        return None
+
+
+def test_uuid_and_uuid_agree_on_text_put_together_at_random():
+    """An id with up to five pieces dropped into it: prefixes whole, cut and nested, braces, dashes and
+    digits. About a third still read; a digit too many, or a piece that is no prefix, is refused."""
+    rng, read = random.Random(62), 0
+    pieces = ["urn:", "uuid:", "uuurn:id:", "u", "urn", "id:", ":", "{", "}", "-", "--", "a", "F", "g"]
+    for _ in range(20_000):
+        text = DIGITS[:rng.choice((32, 32, 32, 31, 0))]
+        for _ in range(rng.randrange(6)):
+            at = rng.choice((0, len(text), rng.randint(0, len(text))))
+            text = text[:at] + rng.choice(pieces) + text[at:]
+        theirs = read_or_none(uuid.UUID, text)
+        assert read_or_none(Uuid, text) == theirs, text
+        read += theirs is not None
+    assert 2_000 < read < 18_000   # both kinds were put together
+
+
+@pytest.mark.parametrize("text", ["6ba7b810_dad11d180b400c04fd430c8", "+" + DIGITS[1:], " " + DIGITS[1:], "0x" + DIGITS[2:]])
+def test_what_only_int_reads_is_no_uuid(text):
+    """uuid.UUID hands its 32 characters to int(), which also takes an underscore, a sign, a space or
+    0x where a digit belongs. Uuid takes digits."""
+    uuid.UUID(text)
+    with pytest.raises(InvalidValueError):
+        Uuid(text)
 
 
 def test_ids_are_values_of_their_own_type():

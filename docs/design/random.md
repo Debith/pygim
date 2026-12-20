@@ -55,9 +55,11 @@ about 2 ns.
 ## The ids
 
 - **`Uuid`**: 128 bits in the standard UUID form, so a database stores it as one. It makes only
-  version 4 and reads any version, as a database may hold others. It reads text in every
-  spelling `uuid.UUID` reads, bytes, an int or a `uuid.UUID`, and gives back `uuid.UUID`'s text,
-  bytes, int, hex and version.
+  version 4 and reads any version, as a database may hold others. It reads text, bytes, an int or a
+  `uuid.UUID`, and gives back `uuid.UUID`'s text, bytes, int, hex and version. Text is read in
+  `uuid.UUID`'s order, whatever its length: every `urn:` and `uuid:` dropped, braces stripped from
+  the ends, dashes dropped, and 32 hex digits left. `uuid.UUID` then hands those 32 characters to
+  `int()`, which also takes an underscore, a sign, a space or `0x` among them; `Uuid` takes digits.
 - **`Id`**: every bit random. Its width is a number, `Id(bits=256)`, any multiple of 64 from 128 to
   1024, and text gives the width it was read from. Ids compare by width first,
   then by value, so ids of different widths never collide.

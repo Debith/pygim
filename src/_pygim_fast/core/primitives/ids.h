@@ -51,6 +51,20 @@ template <std::size_t N>
     }
     return true;
 }
+/// Drops the "urn:" or the "uuid:" that `text`, at a 'u', starts with; false where it is neither, which
+/// makes it no uuid. uuid.UUID drops every "urn:" first, so the "uuid:" may be split by some: "uuurn:id:".
+[[nodiscard]] constexpr bool drop_prefix(std::string_view& text) noexcept {
+    if (text.starts_with("urn:")) {
+        text.remove_prefix(4);
+        return true;
+    }
+    for (const char want : {'u', 'u', 'i', 'd', ':'}) {
+        while (text.starts_with("urn:")) text.remove_prefix(4);
+        if (!text.starts_with(want)) return false;
+        text.remove_prefix(1);
+    }
+    return true;
+}
 [[nodiscard]] constexpr std::uint64_t word_from_bytes(const std::uint8_t* b) noexcept {
     std::uint64_t v = 0;
     for (int k = 0; k < 8; ++k) v = (v << 8) | b[k];
@@ -86,37 +100,32 @@ public:
     [[nodiscard]] static constexpr uuid from_bytes(std::span<const std::uint8_t, 16> b) noexcept {
         return uuid(ids_detail::word_from_bytes(b.data()), ids_detail::word_from_bytes(b.data() + 8));
     }
-    /// The spellings uuid.UUID reads: "urn:" and "uuid:" dropped, braces stripped from the ends,
-    /// dashes dropped, then 32 hex digits of either case. Nothing for anything else.
+    /// Text of any length, read in uuid.UUID's order: every "urn:" dropped, then every "uuid:", the
+    /// braces at its ends stripped, its dashes dropped, and 32 hex digits of either case left.
+    /// Nothing for anything else.
     [[nodiscard]] static constexpr std::optional<uuid> parse(std::string_view text) noexcept {
-        std::array<char, 64> buf{};
-        std::size_t n = 0;
-        // as uuid.UUID: replace('urn:', '').replace('uuid:', ''), then strip('{}'), then replace('-', '')
-        std::array<char, 256> first{};
-        std::size_t m = 0;
-        if (text.size() > first.size()) return std::nullopt;
-        for (std::size_t i = 0; i < text.size();) {
-            if (text.substr(i, 4) == "urn:") { i += 4; continue; }
-            first[m++] = text[i++];
-        }
-        std::array<char, 256> second{};
-        std::size_t k = 0;
-        const std::string_view after_urn(first.data(), m);
-        for (std::size_t i = 0; i < after_urn.size();) {
-            if (after_urn.substr(i, 5) == "uuid:") { i += 5; continue; }
-            second[k++] = after_urn[i++];
-        }
-        std::string_view rest(second.data(), k);
-        while (!rest.empty() && (rest.front() == '{' || rest.front() == '}')) rest.remove_prefix(1);
-        while (!rest.empty() && (rest.back() == '{' || rest.back() == '}')) rest.remove_suffix(1);
-        for (char c : rest) {
-            if (c == '-') continue;
-            if (n == buf.size()) return std::nullopt;
-            buf[n++] = c;
-        }
-        if (n != 32) return std::nullopt;
         std::array<std::uint64_t, 2> w{};
-        if (!ids_detail::words_from_hex(std::string_view(buf.data(), 32), w, 2)) return std::nullopt;
+        std::size_t digits = 0;
+        enum { front, inside, back } at = front;   // of what the braces at the ends enclose
+        while (!text.empty()) {
+            const char c = text.front();
+            if (const int d = ids_detail::hex_value(c); d >= 0) {
+                if (at == back || digits == 32) return std::nullopt;
+                at = inside;
+                auto& word = w[digits++ / 16];
+                word = (word << 4) | static_cast<std::uint64_t>(d);
+            } else if (c == '-') {
+                if (at == back) return std::nullopt;   // the brace before it was not at the end
+                at = inside;
+            } else if (c == '{' || c == '}') {
+                if (at == inside) at = back;
+            } else {
+                if (c != 'u' || !ids_detail::drop_prefix(text)) return std::nullopt;
+                continue;
+            }
+            text.remove_prefix(1);
+        }
+        if (digits != 32) return std::nullopt;
         return uuid(w[0], w[1]);
     }
 
@@ -259,6 +268,7 @@ static_assert([] {
     const auto t = u->text();
     return u && std::string_view(t.data(), 36) == "6ba7b810-9dad-11d1-80b4-00c04fd430c8" && u->version() == 1 &&
            uuid::parse("urn:uuid:6ba7b8109dad11d180b400c04fd430c8") == u && !uuid::parse("6ba7b810") &&
+           !uuid::parse("6ba7b8109dad11d180b400c04fd430c80") &&   // a digit too many is written nowhere
            uuid::from_bytes(u->bytes()) == *u;
 }());
 static_assert([] {
