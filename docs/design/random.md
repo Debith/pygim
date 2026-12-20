@@ -34,24 +34,37 @@ gives one table, though a different one from before.
 
 ## Why these strategies, measured
 
-`docs/design/studies/2026-12-13T2030Z-id-generation/` measured every way of making a 128-bit id on
-one machine (AMD Ryzen 7 5800X, GCC 15.2 `-O2`). A per-thread table filled by four streams at once
-took 2.0 ns an id, against 3.1 ns made on the fly. One generator behind a lock took 210 ns at 8
-threads, and Python's `uuid.uuid4()` took 1252 ns. A bulk fill took 0.22 ns a number in cache. The
-study's README has the full tables and where the time goes.
+Two studies, on one machine (AMD Ryzen 7 5800X).
 
-What the shipped ids cost from Python, measured the same way on 3.12:
+`docs/design/studies/2026-12-13T2030Z-id-generation/` compared the kinds of way there are, as
+prototypes. On 8 threads a generator of its own took each thread 3.2 ns an id, one generator behind a
+lock 210 ns, and a system call for every id 44 ns. So threads share nothing, and the system gives only
+seeds.
+
+`docs/design/studies/2026-12-20T1410Z-shipped-id-engine/` times the strategies as they ship, ns an id on
+one thread:
+
+| Strategy | a 128-bit id | a 1024-bit id | 128-bit ids, packed |
+|---|---:|---:|---:|
+| `per_thread_table<>` | 7.2 | 20.7 | 1.5 |
+| `per_thread_direct` | 5.6 | 25.6 | 2.1 |
+
+The table is ahead where many numbers are taken at once, the generator alone where an id is two of them.
+From Python neither shows, as making the object takes about 180 ns.
+
+The seeded fill takes 0.33 ns a number in cache. For 64 MiB, four threads take 0.49 ns a number against
+one's 0.79, and more than four are slower again.
+
+What the ids cost from Python 3.12 (`benchmarks/ids.py`, the fastest of 9 runs):
 
 | Call | ns per id |
 |---|---:|
-| `uuid.uuid4()` | 1258 |
-| `pygim.Uuid()` | 192 |
-| `pygim.Id()` / `Id(bits=1024)` | 215 / 383 |
-| `pygim.mass_make(Uuid, 1_000_000, into=bytes)` | 1.4 |
-| `str(Uuid())` / `str(uuid.uuid4())` | 145 / 370 |
-
-Making the object takes most of `Uuid()`'s time, not the number: the engine hands out an id in
-about 2 ns.
+| `uuid.uuid4()` | 1266 |
+| `pygim.Uuid()` | 206 |
+| `pygim.Id()` / `Id(bits=1024)` | 310 / 512 |
+| `pygim.mass_make(Uuid, 1_000_000, into=bytes)` | 1.6 |
+| `str(Uuid())` / `str(uuid.uuid4())` | 172 / 484 |
+| `Uuid(text)` / `uuid.UUID(text)` | 427 / 690 |
 
 ## The ids
 
@@ -63,7 +76,8 @@ about 2 ns.
   `int()`, which also takes an underscore, a sign, a space or `0x` among them; `Uuid` takes digits.
 - **`Id`**: every bit random. Its width is a number, `Id(bits=256)`, any multiple of 64 from 128 to
   1024, and text gives the width it was read from. Ids compare by width first,
-  then by value, so ids of different widths never collide.
+  then by value, so ids of different widths never collide. The object has room for 1024 bits whatever
+  its width, so for 128 bits a `Uuid` is the smaller one.
 - Both are values: equal, hashed and ordered by their bits; immutable; they pickle. A `Uuid` never
   equals an `Id`.
 - Many at once come from `pygim.mass_make(Uuid, n)`, as a list or, with `into=bytes`, as their

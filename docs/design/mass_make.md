@@ -75,6 +75,10 @@ A shorter fill keeps the GIL. A thread that lets go of it waits its turn to take
 busy threads that wait is longer than a short fill. A long fill takes the GIL back every 64 MiB to
 handle signals, so Ctrl-C stops it too.
 
+Both sizes are measured (`docs/design/studies/2026-12-20T1410Z-shipped-id-engine/`). Four threads that
+pack 1 MiB at a time make four times the ids a second they would make with the GIL kept. Eight that let
+go of it for 4 KiB would make 3% of theirs.
+
 ## The hook
 
 ```python
@@ -108,22 +112,24 @@ the same, and so does `__massmake__`.
 
 ## What it costs
 
-ns per object on Python 3.12 (AMD Ryzen 7 5800X, the fastest of 9 runs of 1000 objects):
+ns per object on Python 3.12 (AMD Ryzen 7 5800X; `benchmarks/mass_make.py`, 200 lists of 1000, the
+fastest of 9 runs):
 
 | Class | `[cls() for _ in range(n)]` | `mass_make(cls, n)` |
 |---|---:|---:|
-| `object` | 33 | 17 |
-| Python class with `__init__` | 81 | 66 |
-| `__slots__` class | 71 | 58 |
-| dataclass | 89 | 73 |
-| `A(5, b=6)` | 151 | 126 |
-| `Uuid`, through its hook | 247 | 169 |
-| `Id`, through its hook | 275 | 214 |
-| `Uuid`, `into=bytes`, a million | | 1.4 |
+| `object` | 37 | 15 |
+| Python class with `__init__` | 97 | 81 |
+| `__slots__` class | 75 | 54 |
+| dataclass | 109 | 89 |
+| `Takes(5, b=6)` | 163 | 129 |
+| `Uuid`, through its hook | 198 | 119 |
+| `Id`, through its hook | 258 | 187 |
 
-Without a hook it saves the loop's own cost, 13 to 25 ns an object; the class's own call stays.
+Without a hook it saves the loop's own cost, 17 to 34 ns an object; the class's own call stays.
 `map` over a list of values already runs its loop in C, so `list(map(Uuid, texts))` gains nothing
 here.
+
+With `into=bytes` a `Uuid` takes 1.6 ns, a million at a time (`benchmarks/ids.py`).
 
 ## What was weighed
 

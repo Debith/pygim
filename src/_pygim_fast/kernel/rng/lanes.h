@@ -1,9 +1,9 @@
 #pragma once
 // kernel/rng/lanes.h — several xoshiro256++ generators side by side, filling a buffer in turn:
 // number i comes from lane i % Lanes. With AVX2 one instruction steps four lanes at once, so a
-// buffer fills about 2.6 times faster than from one generator (0.58 against 1.50 ns per 128 bits,
-// docs/design/studies/2026-12-13T2030Z-id-generation/); without it, the same lanes step one at a
-// time and give the same numbers, bit for bit. Which path runs is decided once, by the CPU.
+// buffer fills about 2.6 times faster than from one generator (0.27 against 0.69 ns a number,
+// docs/design/studies/2026-12-20T1410Z-shipped-id-engine/); without it, the same lanes step one at a
+// time (1.50 ns) and give the same numbers, bit for bit. Which path runs is decided once, by the CPU.
 //
 // The choice is between two complete implementations of one function, by the processor's
 // architecture and the compiler's way of asking for AVX2: build portability, not a system's rules.

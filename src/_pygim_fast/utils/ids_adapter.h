@@ -129,7 +129,8 @@ void write_fresh(std::uint8_t* out, std::size_t words, Shape&& shape) {
 }
 /// A packed fill of this many bytes or more goes without the GIL, so other threads run beside it. A
 /// shorter one keeps it: a thread that lets go waits its turn to take it back, and among busy
-/// threads that wait is longer than the fill.
+/// threads that wait is longer than the fill. This size and the next are measured in
+/// docs/design/studies/2026-12-20T1410Z-shipped-id-engine/.
 inline constexpr std::size_t long_fill = std::size_t{512} << 10;
 /// After this many bytes a long fill takes the GIL back to handle signals, so Ctrl-C stops it.
 inline constexpr std::size_t between_signals = std::size_t{64} << 20;

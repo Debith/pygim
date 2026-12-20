@@ -10,9 +10,9 @@
 //                      2^18 numbers, each block its own sixteen lanes derived from the seed and the
 //                      block, so any number of threads gives the same buffer.
 //
-// Fresh numbers are never repeatable and carry no seed; seeded numbers always are. Measured
-// (docs/design/studies/2026-12-13T2030Z-id-generation/): a 128-bit id from the table 2.0 ns,
-// made directly 3.1 ns; a seeded fill 0.22 ns a number in cache.
+// Fresh numbers are never repeatable and carry no seed; seeded numbers always are. Measured as they
+// ship (docs/design/studies/2026-12-20T1410Z-shipped-id-engine/): one 128-bit id 7.2 ns from the
+// table and 5.6 made directly, a packed one 1.5 against 2.1; a seeded fill 0.33 ns a number in cache.
 //
 //   std::uint64_t words[2];
 //   pygim::rng::fresh::take(words);                       // two fresh numbers, this thread's

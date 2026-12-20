@@ -4,6 +4,20 @@ What does a random id cost when it is made on the fly, taken from a table filled
 another way? The ids are pygim's `Uuid` (version 4: 122 random bits) and `Id` (every bit
 random) at 128, 256 and 1024 bits.
 
+**A correction, 2026-12-20.** The numbers below are prototypes', in a program of their own. A
+[later study](../2026-12-20T1410Z-shipped-id-engine/README.md) timed what pygim ships, inside an
+extension and over several builds: an id from the shipped table takes 7.2 ns, not 2.0, and one made
+directly 5.6. What holds is the order of the kinds: a generator a thread owns is far ahead of one
+that threads share, of the system and of the CPU's own. Four things to know when reading the rest:
+
+- The columns with work take off too much. The run of the work alone also times starting its
+  threads, at 128 bits over half as many rounds, and one cell of `results.txt` is below zero (-3.1 ns).
+- `rng_bench.cpp` cannot be built again: `rng_core.h` came from a branch that `kernel/rng/` has
+  replaced. The later study times the fill that ships, 0.33 ns a number in cache.
+- The first assertion of `py_refs.py` is always true. That its 3.14t run had the GIL off is shown by
+  the line it printed, not by that check.
+- The prototypes never free their tables, which costs the times nothing.
+
 ## How it was measured
 
 - `idgen_bench.cpp`: every way as a function that hands out one id; each thread takes `n` ids back
