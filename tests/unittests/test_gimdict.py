@@ -100,8 +100,7 @@ def test_a_merge_leaves_both_sides_as_they_were():
 
 
 def test_a_gimdict_is_handed_over_by_dict_not_a_typed_method():
-    """It already is a mapping, so dict(d) is its plain copy (Debith on PR #39 of to_dict: "That
-    is funny as it already is a dictionary"; and of typed methods: "It associates type into class")."""
+    """It already is a mapping, so dict(d) is its plain copy and a to_dict() would repeat it."""
     d = utils.gimdict({"a": 1, "n": {"x": 1}})
     assert not hasattr(d, "to_dict")
     copy = dict(d)
