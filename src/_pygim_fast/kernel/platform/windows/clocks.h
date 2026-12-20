@@ -1,5 +1,5 @@
 #pragma once
-// platform/windows/clocks.h — the calling thread's CPU time on Windows, behind platform/clocks.h's
+// kernel/platform/windows/clocks.h — the calling thread's CPU time on Windows, behind kernel/platform/clocks.h's
 // thread_clocks. Only that header includes it, and only on Windows: nothing here asks which system
 // it runs on.
 //

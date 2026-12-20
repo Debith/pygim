@@ -1,5 +1,5 @@
 #pragma once
-// platform/files.h — a path's text as the system takes it. Infrastructure behind the platform
+// kernel/platform/files.h — a path's text as the system takes it. Infrastructure behind the platform
 // boundary (docs/design/platform_boundary.md): pathlike's files (pathlike/core.h) call these
 // and never ask which system they run on. One class per system, each in a file of its own that asks
 // nothing: posix/files.h keeps the system's own bytes, windows/files.h UTF-8 from the wide

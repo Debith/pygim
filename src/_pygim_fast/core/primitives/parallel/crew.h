@@ -17,14 +17,14 @@
 #include <thread>
 #include <vector>
 
-#include "../../../platform/process.h"
+#include "../../../kernel/platform/process.h"
 #include "../scope_exit.h"
 
 namespace pygim::primitives::parallel {
 
 /// One owner's threads, under one name: pygim-pool for a pool's, pygim-parked for the threads
 /// for_each borrows, as `top -H` and a debugger show them. Each blocks every asynchronous signal, so
-/// Ctrl-C reaches the thread that can act on it (platform/process.h). The crew joins them when it
+/// Ctrl-C reaches the thread that can act on it (kernel/platform/process.h). The crew joins them when it
 /// stops or is destroyed; by then they must have been told to end.
 class worker_crew {
 public:
