@@ -139,8 +139,8 @@ class TestNothingComposedNothingWritten:
 
 class TestNoRollbackOnAPartialFailure:
     """Decided 2026-10-18 (docs/design/traits.md): when a write partway through a composition fails,
-    the members already written are left in place; compose() does not undo them. Debith: rolling back
-    "would lead to even more unexpected behavior". This pins that decision so a later change cannot
+    the members already written are left in place; compose() does not undo them, as
+    rolling back would be the more surprising behaviour. This pins that decision so a later change cannot
     quietly add rollback. It is characterization, not a bug: the behaviour is intended."""
 
     def test_members_written_before_a_failing_write_are_kept(self):
